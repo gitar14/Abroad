@@ -1,5 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../local/token_storage.dart';
+
+class AuthApiException implements Exception {
+  const AuthApiException(this.message, {this.isConnectionError = false});
+
+  final String message;
+  final bool isConnectionError;
+
+  @override
+  String toString() => message;
+}
 
 class AuthUser {
   const AuthUser({
@@ -38,13 +49,30 @@ class AuthService {
   AuthService({
     Dio? dio,
     TokenStorage? tokenStorage,
-    this.baseUrl = 'http://192.168.100.21:4000',
-  })  : _dio = dio ?? Dio(),
-        _tokenStorage = tokenStorage ?? TokenStorage();
+    String? baseUrl,
+  })  : _dio = dio ??
+            Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 8),
+                receiveTimeout: const Duration(seconds: 8),
+                sendTimeout: const Duration(seconds: 8),
+              ),
+            ),
+        _tokenStorage = tokenStorage ?? TokenStorage(),
+        _configuredBaseUrl = _normalizeBaseUrl(
+          baseUrl ??
+              (_dartDefinedBaseUrl.isNotEmpty
+                  ? _dartDefinedBaseUrl
+                  : _defaultBaseUrl()),
+        );
 
   final Dio _dio;
   final TokenStorage _tokenStorage;
-  final String baseUrl;
+  String get baseUrl => _configuredBaseUrl;
+
+  static const String _dartDefinedBaseUrl =
+      String.fromEnvironment('API_BASE_URL');
+  final String _configuredBaseUrl;
 
   Future<AuthResult> register({
     required String name,
@@ -52,32 +80,46 @@ class AuthService {
     required String password,
     String? photoUrl,
   }) async {
-    final response = await _dio.post(
-      '$baseUrl/auth/register',
-      data: {
-        'name': name,
-        'email': email,
-        'password': password,
-        'photo_url': photoUrl,
-      },
-    );
+    try {
+      final response = await _dio.post(
+        '$baseUrl/auth/register',
+        data: {
+          'name': name,
+          'email': email,
+          'password': password,
+          'photo_url': photoUrl,
+        },
+      );
 
-    return _parseAndPersistAuth(response.data as Map<String, dynamic>);
+      return _parseAndPersistAuth(_asMap(response.data));
+    } on DioException catch (error) {
+      throw _toAuthException(error);
+    } on FormatException {
+      throw const AuthApiException(
+          'Invalid response from server. Please try again.');
+    }
   }
 
   Future<AuthResult> login({
     required String email,
     required String password,
   }) async {
-    final response = await _dio.post(
-      '$baseUrl/auth/login',
-      data: {
-        'email': email,
-        'password': password,
-      },
-    );
+    try {
+      final response = await _dio.post(
+        '$baseUrl/auth/login',
+        data: {
+          'email': email,
+          'password': password,
+        },
+      );
 
-    return _parseAndPersistAuth(response.data as Map<String, dynamic>);
+      return _parseAndPersistAuth(_asMap(response.data));
+    } on DioException catch (error) {
+      throw _toAuthException(error);
+    } on FormatException {
+      throw const AuthApiException(
+          'Invalid response from server. Please try again.');
+    }
   }
 
   Future<AuthUser> me() async {
@@ -89,15 +131,22 @@ class AuthService {
       );
     }
 
-    final response = await _dio.get(
-      '$baseUrl/auth/me',
-      options: Options(
-        headers: {'Authorization': 'Bearer $token'},
-      ),
-    );
+    try {
+      final response = await _dio.get(
+        '$baseUrl/auth/me',
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+        ),
+      );
 
-    final data = response.data as Map<String, dynamic>;
-    return AuthUser.fromJson(data['data'] as Map<String, dynamic>);
+      final data = _asMap(response.data);
+      return AuthUser.fromJson(_asMap(data['data']));
+    } on DioException catch (error) {
+      throw _toAuthException(error);
+    } on FormatException {
+      throw const AuthApiException(
+          'Invalid response from server. Please login again.');
+    }
   }
 
   Future<void> logout() async {
@@ -108,11 +157,64 @@ class AuthService {
     return _tokenStorage.getToken();
   }
 
-  Future<AuthResult> _parseAndPersistAuth(Map<String, dynamic> responseJson) async {
-    final data = responseJson['data'] as Map<String, dynamic>;
+  Future<AuthResult> _parseAndPersistAuth(
+      Map<String, dynamic> responseJson) async {
+    final data = _asMap(responseJson['data']);
     final token = data['token'] as String;
-    final user = AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    final user = AuthUser.fromJson(_asMap(data['user']));
     await _tokenStorage.saveToken(token);
     return AuthResult(token: token, user: user);
+  }
+
+  AuthApiException _toAuthException(DioException error) {
+    final type = error.type;
+    if (type == DioExceptionType.connectionTimeout ||
+        type == DioExceptionType.receiveTimeout ||
+        type == DioExceptionType.sendTimeout ||
+        type == DioExceptionType.connectionError ||
+        error.response == null) {
+      return AuthApiException(
+        'Cannot connect to server. Check backend URL ($baseUrl) and server status.',
+        isConnectionError: true,
+      );
+    }
+
+    final responseData = error.response?.data;
+    if (responseData is Map<String, dynamic>) {
+      final message = responseData['message'];
+      if (message is String && message.trim().isNotEmpty) {
+        return AuthApiException(message);
+      }
+    }
+
+    return AuthApiException(
+        'Request failed with status ${error.response?.statusCode ?? 'unknown'}.');
+  }
+
+  static Map<String, dynamic> _asMap(Object? value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    throw const FormatException('Expected a JSON object');
+  }
+
+  static String _normalizeBaseUrl(String value) {
+    return value.trim().replaceFirst(RegExp(r'/$'), '');
+  }
+
+  static String _defaultBaseUrl() {
+    if (kIsWeb) {
+      final host = Uri.base.host;
+      final scheme = Uri.base.scheme == 'https' ? 'https' : 'http';
+      if (host.isNotEmpty && host != 'localhost' && host != '127.0.0.1') {
+        return '$scheme://$host:4000';
+      }
+      return 'http://localhost:4000';
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://127.0.0.1:4000';
+    }
+
+    return 'http://localhost:4000';
   }
 }

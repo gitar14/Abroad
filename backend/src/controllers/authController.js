@@ -1,6 +1,7 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const db = require("../config/db");
+const { getJwtSecret } = require("../config/auth");
 
 function signToken(user) {
   return jwt.sign(
@@ -9,7 +10,7 @@ function signToken(user) {
       name: user.name,
       email: user.email,
     },
-    process.env.JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
   );
 }
@@ -24,7 +25,10 @@ function mapUser(user) {
 }
 
 function register(req, res) {
-  const { name, email, password, photo_url = null } = req.body;
+  const body = req.body || {};
+  const { password, photo_url = null } = body;
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
   if (!name || !email || !password) {
     return res.status(400).json({
@@ -57,15 +61,19 @@ function register(req, res) {
             email,
             photo_url,
           };
-          const token = signToken(user);
-          return res.status(201).json({
-            success: true,
-            message: "Register success",
-            data: {
-              token,
-              user: mapUser(user),
-            },
-          });
+          try {
+            const token = signToken(user);
+            return res.status(201).json({
+              success: true,
+              message: "Register success",
+              data: {
+                token,
+                user: mapUser(user),
+              },
+            });
+          } catch (tokenErr) {
+            return res.status(500).json({ success: false, message: "Failed to create auth token", error: tokenErr.message });
+          }
         }
       );
     } catch (hashErr) {
@@ -75,7 +83,9 @@ function register(req, res) {
 }
 
 function login(req, res) {
-  const { email, password } = req.body;
+  const body = req.body || {};
+  const { password } = body;
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
   if (!email || !password) {
     return res.status(400).json({
@@ -92,20 +102,24 @@ function login(req, res) {
       return res.status(401).json({ success: false, message: "Invalid credentials" });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password_hash);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, message: "Invalid credentials" });
-    }
+    try {
+      const isMatch = await bcrypt.compare(password, user.password_hash);
+      if (!isMatch) {
+        return res.status(401).json({ success: false, message: "Invalid credentials" });
+      }
 
-    const token = signToken(user);
-    return res.json({
-      success: true,
-      message: "Login success",
-      data: {
-        token,
-        user: mapUser(user),
-      },
-    });
+      const token = signToken(user);
+      return res.json({
+        success: true,
+        message: "Login success",
+        data: {
+          token,
+          user: mapUser(user),
+        },
+      });
+    } catch (authErr) {
+      return res.status(500).json({ success: false, message: "Login failed", error: authErr.message });
+    }
   });
 }
 

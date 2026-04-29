@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { getJwtSecret } = require("../config/auth");
 
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -13,7 +14,7 @@ function authMiddleware(req, res, next) {
   const token = authHeader.split(" ")[1];
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, getJwtSecret());
     req.user = payload;
     return next();
   } catch (error) {
