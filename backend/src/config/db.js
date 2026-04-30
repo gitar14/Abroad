@@ -23,6 +23,17 @@ db.serialize(() => {
       photo_url TEXT
     )
   `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS feedback_tpm (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      id_user INTEGER,
+      kritik TEXT NOT NULL,
+      saran TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (id_user) REFERENCES users(id_user)
+    )
+  `);
 });
 
 module.exports = db;

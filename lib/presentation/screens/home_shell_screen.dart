@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../widgets/bottom_nav.dart';
 import 'home_screen.dart';
 import 'info_screen.dart';
@@ -26,9 +26,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _screens[_index],
-      bottomNavigationBar: AppBottomNav(index: _index, onTap: (v) => setState(() => _index = v)),
+      bottomNavigationBar:
+          AppBottomNav(index: _index, onTap: (v) => setState(() => _index = v)),
     );
   }
 }
-
-

@@ -7,19 +7,22 @@ class NotificationScreen extends StatelessWidget {
     _NotificationData(
       icon: Icons.star_rounded,
       title: 'Study at Stanford: Fully Funded Opportunity!',
-      subtitle: 'Study at a World-Class University with this Summer Fellowship Program!',
+      subtitle:
+          'Study at a World-Class University with this Summer Fellowship Program!',
       image: Icons.account_balance,
     ),
     _NotificationData(
       icon: Icons.public,
       title: 'Achieve Your Dreams with the Chevening Scholarship!',
-      subtitle: 'Join an exclusive global network of leaders by studying a fully funded Master degree in the UK.',
+      subtitle:
+          'Join an exclusive global network of leaders by studying a fully funded Master degree in the UK.',
       image: Icons.account_balance_outlined,
     ),
     _NotificationData(
       icon: Icons.science,
       title: 'Unlock Innovation with an Internship at CERN!',
-      subtitle: 'Step into the world of STEM with CERN prestigious Internship Program in Geneva, Switzerland.',
+      subtitle:
+          'Step into the world of STEM with CERN prestigious Internship Program in Geneva, Switzerland.',
       image: Icons.science_outlined,
     ),
   ];
@@ -42,7 +45,9 @@ class NotificationScreen extends StatelessWidget {
                   ),
                   const Expanded(
                     child: Center(
-                      child: Text('Notification', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                      child: Text('Notification',
+                          style: TextStyle(
+                              fontSize: 24, fontWeight: FontWeight.w800)),
                     ),
                   ),
                   const SizedBox(width: 70),
@@ -53,8 +58,10 @@ class NotificationScreen extends StatelessWidget {
               child: ListView.separated(
                 padding: EdgeInsets.zero,
                 itemCount: _items.length,
-                separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFF95C2E8)),
-                itemBuilder: (context, index) => _NotificationTile(data: _items[index], index: index),
+                separatorBuilder: (_, __) =>
+                    const Divider(height: 1, color: Color(0xFF95C2E8)),
+                itemBuilder: (context, index) =>
+                    _NotificationTile(data: _items[index], index: index),
               ),
             ),
           ],
@@ -87,12 +94,17 @@ class _NotificationTile extends StatelessWidget {
                     Icon(data.icon, size: 16, color: const Color(0xFF3D82E6)),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(data.title, style: const TextStyle(fontSize: 15, height: 1.25, fontWeight: FontWeight.w800)),
+                      child: Text(data.title,
+                          style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.25,
+                              fontWeight: FontWeight.w800)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                Text(data.subtitle, style: const TextStyle(fontSize: 11, height: 1.45)),
+                Text(data.subtitle,
+                    style: const TextStyle(fontSize: 11, height: 1.45)),
               ],
             ),
           ),
@@ -117,12 +129,14 @@ class _NotificationTile extends StatelessWidget {
                 Positioned(
                   right: -10,
                   bottom: -8,
-                  child: Icon(data.image, size: 74, color: Colors.white.withValues(alpha: 0.74)),
+                  child: Icon(data.image,
+                      size: 74, color: Colors.white.withValues(alpha: 0.74)),
                 ),
                 Positioned(
                   left: 10,
                   top: 10,
-                  child: Icon(data.image, size: 28, color: const Color(0xFF203D44)),
+                  child: Icon(data.image,
+                      size: 28, color: const Color(0xFF203D44)),
                 ),
               ],
             ),

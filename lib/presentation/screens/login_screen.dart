@@ -43,7 +43,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             email: email,
             password: password,
           );
-      await ref.refresh(authStateProvider.future);
+      final _ = await ref.refresh(authStateProvider.future);
       if (!mounted) return;
       context.go('/app');
     } catch (error) {
@@ -55,6 +55,41 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  Future<void> _biometricLogin() async {
+    if (_isLoading) return;
+
+    final token = await ref.read(tokenStorageProvider).getToken();
+    if (token == null || token.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Login with email once before using biometric.')),
+      );
+      return;
+    }
+
+    final enabled = await ref.read(biometricServiceProvider).isEnabled();
+    if (!enabled) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Enable biometric login from Profile first.')),
+      );
+      return;
+    }
+
+    final success = await ref.read(biometricServiceProvider).authenticate();
+    if (!mounted) return;
+    if (success) {
+      final _ = await ref.refresh(authStateProvider.future);
+      if (mounted) context.go('/app');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Biometric authentication cancelled.')),
+      );
     }
   }
 
@@ -107,8 +142,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       enabled: !_isLoading,
                       suffix: IconButton(
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, size: 18),
+                        onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword),
+                        icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            size: 18),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -134,6 +174,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               )
                             : const Text('Sign In'),
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: _isLoading ? null : _biometricLogin,
+                      icon: const Icon(Icons.fingerprint),
+                      label: const Text('Biometric Login'),
                     ),
                     const SizedBox(height: 10),
                     TextButton(

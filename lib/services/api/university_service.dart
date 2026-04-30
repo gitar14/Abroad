@@ -1,4 +1,4 @@
-﻿import 'package:dio/dio.dart';
+import 'package:dio/dio.dart';
 import '../../models/university.dart';
 import '../local/database_helper.dart';
 
@@ -41,5 +41,3 @@ class UniversityService {
     }
   }
 }
-
-

@@ -142,8 +142,38 @@ function me(req, res) {
   });
 }
 
+function submitFeedback(req, res) {
+  const kritik = typeof req.body?.kritik === "string" ? req.body.kritik.trim() : "";
+  const saran = typeof req.body?.saran === "string" ? req.body.saran.trim() : "";
+  const idUser = req.user?.id_user ?? null;
+
+  if (!kritik || !saran) {
+    return res.status(400).json({
+      success: false,
+      message: "kritik and saran are required",
+    });
+  }
+
+  db.run(
+    "INSERT INTO feedback_tpm (id_user, kritik, saran) VALUES (?, ?, ?)",
+    [idUser, kritik, saran],
+    function onInsert(err) {
+      if (err) {
+        return res.status(500).json({ success: false, message: "Failed to submit feedback", error: err.message });
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: "Feedback submitted",
+        data: { id: this.lastID },
+      });
+    }
+  );
+}
+
 module.exports = {
   register,
   login,
   me,
+  submitFeedback,
 };

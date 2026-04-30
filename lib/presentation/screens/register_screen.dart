@@ -39,9 +39,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             email: _emailController.text.trim(),
             password: _passwordController.text,
           );
-      await ref.refresh(authStateProvider.future);
+      await ref.read(tokenStorageProvider).clearToken();
+      ref.invalidate(authStateProvider);
       if (!mounted) return;
-      context.go('/app');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content:
+                Text('Register success. Please login to start a session.')),
+      );
+      context.go('/login');
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -130,8 +136,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         controller: _passwordController,
                         enabled: !_isLoading,
                         suffix: IconButton(
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                          icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, size: 18),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
+                          icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              size: 18),
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
@@ -161,7 +172,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       ),
                       const SizedBox(height: 10),
                       TextButton(
-                        onPressed: _isLoading ? null : () => context.go('/login'),
+                        onPressed:
+                            _isLoading ? null : () => context.go('/login'),
                         child: const Text('Already have an account? Sign In'),
                       ),
                     ],

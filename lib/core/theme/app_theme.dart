@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class AppTheme {
   static const Color brandPrimary = Color(0xFF3D82E6);
@@ -45,7 +45,8 @@ class AppTheme {
           foregroundColor: const Color(0xFF6E88A0),
           elevation: 2,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -54,18 +55,22 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 12,
-            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: states.contains(WidgetState.selected) ? brandPrimary : const Color(0xFF7891A6),
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? brandPrimary
+                : const Color(0xFF7891A6),
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            color: states.contains(WidgetState.selected) ? brandPrimary : const Color(0xFF8AA0B2),
+            color: states.contains(WidgetState.selected)
+                ? brandPrimary
+                : const Color(0xFF8AA0B2),
           ),
         ),
       ),
     );
   }
 }
-
-

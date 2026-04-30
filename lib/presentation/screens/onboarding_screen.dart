@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../widgets/figma_primitives.dart';
 
@@ -11,11 +11,16 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _pages = [
-    _OnboardData('Discover Your Next Opportunity!', 'Easily find scholarships, internships, and programs that match your dreams.'),
-    _OnboardData('Your Personal Study Assistant!', 'Ask anything about scholarships, IELTS, or applications. Lexie is here to help, 24/7!'),
-    _OnboardData('Join the Community!', 'Share your journey, ask questions, and connect with others chasing the same dream.'),
-    _OnboardData('Level Up Your English Skills!', 'Practice grammar, prepare for tests like IELTS/TOEFL, and boost your confidence.'),
-    _OnboardData('Ace Your Application Journey!', 'Get step-by-step guidance for writing CVs, motivation letters, and applying for visas.'),
+    _OnboardData('Discover Your Next Opportunity!',
+        'Easily find scholarships, internships, and programs that match your dreams.'),
+    _OnboardData('Your Personal Study Assistant!',
+        'Ask anything about scholarships, IELTS, or applications. Lexie is here to help, 24/7!'),
+    _OnboardData('Join the Community!',
+        'Share your journey, ask questions, and connect with others chasing the same dream.'),
+    _OnboardData('Level Up Your English Skills!',
+        'Practice grammar, prepare for tests like IELTS/TOEFL, and boost your confidence.'),
+    _OnboardData('Ace Your Application Journey!',
+        'Get step-by-step guidance for writing CVs, motivation letters, and applying for visas.'),
   ];
 
   int _index = 0;
@@ -31,12 +36,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 34),
             Expanded(
               flex: 6,
-              child: Center(child: BlueLineIllustration(variant: _index, height: 355)),
+              child: Center(
+                  child: BlueLineIllustration(variant: _index, height: 355)),
             ),
             const SizedBox(height: 14),
-            Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.25)),
+            Text(item.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 21, fontWeight: FontWeight.w800, height: 1.25)),
             const SizedBox(height: 14),
-            Text(item.subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w700)),
+            Text(item.subtitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    fontSize: 14, height: 1.35, fontWeight: FontWeight.w700)),
             const SizedBox(height: 28),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -59,7 +71,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 if (_index < _pages.length - 1)
                   TextButton(
                     onPressed: () => context.go('/register'),
-                    child: const Text('Skip', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF7D9DB5))),
+                    child: const Text('Skip',
+                        style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF7D9DB5))),
                   )
                 else
                   const SizedBox(width: 88),
@@ -71,7 +87,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           height: 58,
                           child: FilledButton(
                             onPressed: () => context.go('/register'),
-                            child: const Text('Start Now', style: TextStyle(fontSize: 18)),
+                            child: const Text('Start Now',
+                                style: TextStyle(fontSize: 18)),
                           ),
                         ),
                       )
@@ -79,9 +96,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         width: 64,
                         height: 64,
                         child: FilledButton(
-                          style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: const CircleBorder()),
+                          style: FilledButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              shape: const CircleBorder()),
                           onPressed: () => setState(() => _index++),
-                          child: const Icon(Icons.chevron_right_rounded, size: 42),
+                          child:
+                              const Icon(Icons.chevron_right_rounded, size: 42),
                         ),
                       ),
               ],
@@ -99,4 +119,3 @@ class _OnboardData {
   final String title;
   final String subtitle;
 }
-

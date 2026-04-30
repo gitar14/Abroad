@@ -153,6 +153,29 @@ class AuthService {
     await _tokenStorage.clearToken();
   }
 
+  Future<void> submitFeedback({
+    required String kritik,
+    required String saran,
+  }) async {
+    final token = await _tokenStorage.getToken();
+    if (token == null) {
+      throw const AuthApiException('Missing auth token. Please login first.');
+    }
+
+    try {
+      await _dio.post(
+        '$baseUrl/auth/feedback',
+        data: {
+          'kritik': kritik,
+          'saran': saran,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+    } on DioException catch (error) {
+      throw _toAuthException(error);
+    }
+  }
+
   Future<String?> getStoredToken() {
     return _tokenStorage.getToken();
   }

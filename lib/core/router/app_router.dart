@@ -1,4 +1,4 @@
-﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../providers/auth_provider.dart';
 import '../../presentation/screens/chatbot_screen.dart';
@@ -18,7 +18,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     redirect: (context, state) {
       final location = state.matchedLocation;
-      const allowedWhenUnauthed = {'/login', '/register', '/onboarding', '/splash'};
+      const allowedWhenUnauthed = {
+        '/login',
+        '/register',
+        '/onboarding',
+        '/splash'
+      };
 
       if (authState.isLoading) {
         return location == '/splash' ? null : '/splash';
@@ -40,12 +45,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+      GoRoute(
+          path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/app', builder: (_, __) => const HomeShellScreen()),
       GoRoute(path: '/chat', builder: (_, __) => const ChatbotScreen()),
-      GoRoute(path: '/notifications', builder: (_, __) => const NotificationScreen()),
+      GoRoute(
+          path: '/notifications',
+          builder: (_, __) => const NotificationScreen()),
       GoRoute(
         path: '/map',
         builder: (_, state) {

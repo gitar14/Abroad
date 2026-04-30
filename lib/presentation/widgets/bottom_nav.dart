@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
@@ -18,11 +18,11 @@ class AppBottomNav extends StatelessWidget {
       destinations: const [
         NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
         NavigationDestination(icon: Icon(Icons.public), label: 'Info'),
-        NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Learn'),
-        NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+        NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined), label: 'Learn'),
+        NavigationDestination(
+            icon: Icon(Icons.person_outline), label: 'Profile'),
       ],
     );
   }
 }
-
-

@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart' as gmap ;
-// import 'package:google_maps_cluster_manager/google_maps_cluster_manager.dart'; 
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gmap;
+// import 'package:google_maps_cluster_manager/google_maps_cluster_manager.dart';
 import '../../models/university.dart';
 import '../../services/location/location_service.dart';
 
@@ -21,7 +21,6 @@ class _MapScreenState extends State<MapScreen> {
   final _locationService = LocationService();
   final _dio = Dio();
 
-  gmap.GoogleMapController? _controller;
   gmap.LatLng _userLocation = _jakartaFallback;
 
   Set<gmap.Marker> _markers = {};
@@ -30,8 +29,6 @@ class _MapScreenState extends State<MapScreen> {
   // };
 
   bool _myLocationEnabled = false;
-  bool _isLoadingMarkers = false;
-
   @override
   void initState() {
     super.initState();
@@ -39,8 +36,6 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _initializeMap() async {
-    setState(() => _isLoadingMarkers = true);
-
     // ambil lokasi user
     try {
       final position = await _locationService.getCurrentLocation();
@@ -60,11 +55,11 @@ class _MapScreenState extends State<MapScreen> {
 
     setState(() {
       _markers = markers;
-      _isLoadingMarkers = false;
     });
   }
 
-  Future<gmap.Marker?> _createMarkerFromUniversity(University university) async {
+  Future<gmap.Marker?> _createMarkerFromUniversity(
+      University university) async {
     try {
       final response = await _dio.get(
         'https://nominatim.openstreetmap.org/search',
@@ -111,7 +106,7 @@ class _MapScreenState extends State<MapScreen> {
         myLocationButtonEnabled: true,
         markers: _markers,
         // clusterManagers: _clusterManagers, // ⭐ built-in clustering
-        onMapCreated: (controller) => _controller = controller,
+        onMapCreated: (_) {},
       ),
     );
   }
