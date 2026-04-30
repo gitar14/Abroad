@@ -212,7 +212,7 @@ class AuthService {
     }
 
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://127.0.0.1:4000';
+      return 'http://10.0.2.2:4000';
     }
 
     return 'http://localhost:4000';

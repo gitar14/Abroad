@@ -16,6 +16,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -42,6 +43,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             email: email,
             password: password,
           );
+      await ref.refresh(authStateProvider.future);
       if (!mounted) return;
       context.go('/app');
     } catch (error) {
@@ -78,12 +80,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return FigmaGradientScaffold(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(top: 36, bottom: 32),
+        padding: const EdgeInsets.fromLTRB(20, 46, 20, 32),
         child: Center(
           child: Column(
             children: [
-              const FigmaLogoPlaceholder(),
-              const SizedBox(height: 16),
+              const FigmaLogoPlaceholder(width: 218, height: 100),
+              const SizedBox(height: 20),
               FigmaPanelCard(
                 child: Column(
                   children: [
@@ -101,9 +103,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     _AuthField(
                       icon: Icons.lock_rounded,
                       hint: 'Password',
-                      obscure: true,
+                      obscure: _obscurePassword,
                       controller: _passwordController,
                       enabled: !_isLoading,
+                      suffix: IconButton(
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, size: 18),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Align(
@@ -124,7 +130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
-                                    strokeWidth: 2, color: Colors.white),
+                                    strokeWidth: 2, color: Color(0xFF3D82E6)),
                               )
                             : const Text('Sign In'),
                       ),
@@ -133,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton(
                       onPressed:
                           _isLoading ? null : () => context.go('/register'),
-                      child: const Text("Don’t have an account? Sign Up"),
+                      child: const Text("Don't have an account? Sign Up"),
                     ),
                   ],
                 ),
@@ -153,6 +159,7 @@ class _AuthField extends StatelessWidget {
     required this.controller,
     required this.enabled,
     this.obscure = false,
+    this.suffix,
   });
 
   final IconData icon;
@@ -160,6 +167,7 @@ class _AuthField extends StatelessWidget {
   final TextEditingController controller;
   final bool enabled;
   final bool obscure;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -172,12 +180,13 @@ class _AuthField extends StatelessWidget {
         style: const TextStyle(fontSize: 14),
         decoration: InputDecoration(
           prefixIcon: Icon(icon, size: 18),
+          suffixIcon: suffix,
           hintText: hint,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           filled: true,
-          fillColor: const Color(0xFFF8F8F8),
+          fillColor: Colors.white.withValues(alpha: 0.58),
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(11),
               borderSide: BorderSide.none),
         ),
       ),

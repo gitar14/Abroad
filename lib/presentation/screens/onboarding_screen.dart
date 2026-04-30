@@ -11,9 +11,11 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _pages = [
-    _OnboardData('Discover Your Next Opportunity!', 'Easily find scholarships, internships, and programs that match your dreams.', Icons.school_outlined),
-    _OnboardData('Level Up Your English Skills!', 'Practice grammar, prepare for IELTS/TOEFL, and boost your confidence.', Icons.auto_stories_outlined),
-    _OnboardData('Join the Community!', 'Share your journey and connect with others chasing the same dream.', Icons.groups_2_outlined),
+    _OnboardData('Discover Your Next Opportunity!', 'Easily find scholarships, internships, and programs that match your dreams.'),
+    _OnboardData('Your Personal Study Assistant!', 'Ask anything about scholarships, IELTS, or applications. Lexie is here to help, 24/7!'),
+    _OnboardData('Join the Community!', 'Share your journey, ask questions, and connect with others chasing the same dream.'),
+    _OnboardData('Level Up Your English Skills!', 'Practice grammar, prepare for tests like IELTS/TOEFL, and boost your confidence.'),
+    _OnboardData('Ace Your Application Journey!', 'Get step-by-step guidance for writing CVs, motivation letters, and applying for visas.'),
   ];
 
   int _index = 0;
@@ -26,56 +28,62 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [
-            const SizedBox(height: 60),
-            Container(
-              width: 320,
-              height: 360,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(28),
-              ),
-              alignment: Alignment.center,
-              child: Icon(item.icon, size: 130, color: const Color(0xFF0E79C9)),
+            const SizedBox(height: 34),
+            Expanded(
+              flex: 6,
+              child: Center(child: BlueLineIllustration(variant: _index, height: 355)),
             ),
-            const SizedBox(height: 36),
-            Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.25)),
             const SizedBox(height: 14),
-            Text(item.subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, height: 1.4)),
+            Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.25)),
+            const SizedBox(height: 14),
+            Text(item.subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 28),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                _pages.length,
+                (i) => Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == _index ? const Color(0xFF7D9DB5) : Colors.white,
+                  ),
+                ),
+              ),
+            ),
             const Spacer(),
             Row(
               children: [
-                TextButton(onPressed: () => context.go('/login'), child: const Text('Skip')),
+                if (_index < _pages.length - 1)
+                  TextButton(
+                    onPressed: () => context.go('/register'),
+                    child: const Text('Skip', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF7D9DB5))),
+                  )
+                else
+                  const SizedBox(width: 88),
                 const Spacer(),
-                Row(
-                  children: List.generate(
-                    3,
-                    (i) => Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _index ? 20 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: i == _index ? const Color(0xFF0E79C9) : const Color(0xFFD7E8F6),
+                _index == _pages.length - 1
+                    ? Expanded(
+                        flex: 12,
+                        child: SizedBox(
+                          height: 58,
+                          child: FilledButton(
+                            onPressed: () => context.go('/register'),
+                            child: const Text('Start Now', style: TextStyle(fontSize: 18)),
+                          ),
+                        ),
+                      )
+                    : SizedBox(
+                        width: 64,
+                        height: 64,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: const CircleBorder()),
+                          onPressed: () => setState(() => _index++),
+                          child: const Icon(Icons.chevron_right_rounded, size: 42),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(padding: EdgeInsets.zero, shape: const CircleBorder()),
-                    onPressed: () {
-                      if (_index < 2) {
-                        setState(() => _index++);
-                        return;
-                      }
-                      context.go('/login');
-                    },
-                    child: const Icon(Icons.arrow_forward_rounded),
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 42),
@@ -87,9 +95,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _OnboardData {
-  const _OnboardData(this.title, this.subtitle, this.icon);
+  const _OnboardData(this.title, this.subtitle);
   final String title;
   final String subtitle;
-  final IconData icon;
 }
 

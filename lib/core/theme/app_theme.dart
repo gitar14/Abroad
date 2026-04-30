@@ -1,9 +1,12 @@
 ﻿import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const Color brandPrimary = Color(0xFF0E79C9);
-  static const Color brandDark = Color(0xFF131313);
-  static const Color surface = Color(0xFFF8F8F8);
+  static const Color brandPrimary = Color(0xFF3D82E6);
+  static const Color brandInk = Color(0xFF203D44);
+  static const Color brandDark = Color(0xFF0F1720);
+  static const Color sky = Color(0xFFA9D2F4);
+  static const Color paleSky = Color(0xFFEAF6FF);
+  static const Color surface = Color(0xFFF6FBFF);
 
   static ThemeData get lightTheme {
     final base = ThemeData(
@@ -16,7 +19,7 @@ class AppTheme {
     );
 
     return base.copyWith(
-      scaffoldBackgroundColor: Colors.white,
+      scaffoldBackgroundColor: const Color(0xFFF6FAFF),
       textTheme: base.textTheme.copyWith(
         headlineSmall: base.textTheme.headlineSmall?.copyWith(
           color: brandDark,
@@ -30,10 +33,35 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Colors.white.withValues(alpha: 0.7),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF6E88A0),
+          elevation: 2,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: paleSky,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? brandPrimary : const Color(0xFF7891A6),
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? brandPrimary : const Color(0xFF8AA0B2),
+          ),
         ),
       ),
     );

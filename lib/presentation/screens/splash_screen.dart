@@ -30,7 +30,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       }
     } catch (_) {
       if (mounted) {
-        context.go('/login');
+        context.go('/onboarding');
       }
     }
   }
@@ -39,9 +39,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     return const FigmaGradientScaffold(
       child: Center(
-        child: FigmaLogoPlaceholder(),
+        child: FigmaLogoPlaceholder(width: 230, height: 118),
       ),
     );
   }
 }
-

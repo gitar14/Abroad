@@ -1,22 +1,15 @@
 ﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../services/local/token_storage.dart';
+import '../../providers/auth_provider.dart';
+import '../../presentation/screens/chatbot_screen.dart';
 import '../../presentation/screens/home_shell_screen.dart';
 import '../../presentation/screens/login_screen.dart';
 import '../../presentation/screens/map_screen.dart';
+import '../../presentation/screens/notification_screen.dart';
 import '../../presentation/screens/onboarding_screen.dart';
 import '../../presentation/screens/register_screen.dart';
 import '../../presentation/screens/splash_screen.dart';
 import '../../models/university.dart';
-
-final tokenStorageProvider = Provider<TokenStorage>((ref) {
-  return TokenStorage();
-});
-
-final authStateProvider = FutureProvider<bool>((ref) async {
-  final token = await ref.read(tokenStorageProvider).getToken();
-  return token != null && token.isNotEmpty;
-});
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -51,6 +44,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/app', builder: (_, __) => const HomeShellScreen()),
+      GoRoute(path: '/chat', builder: (_, __) => const ChatbotScreen()),
+      GoRoute(path: '/notifications', builder: (_, __) => const NotificationScreen()),
       GoRoute(
         path: '/map',
         builder: (_, state) {
@@ -61,5 +56,3 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-
