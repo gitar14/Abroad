@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sensors_plus/sensors_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../models/scholarship.dart';
 import '../../providers/tools_provider.dart';
 
@@ -14,7 +14,7 @@ class InfoScreen extends ConsumerStatefulWidget {
 }
 
 class _InfoScreenState extends ConsumerState<InfoScreen> {
-  final _searchController = TextEditingController(text: 'scholarship');
+  final _searchController = TextEditingController();
   String _country = 'Any';
   String _level = 'Any';
   String _deadline = 'Any';
@@ -32,9 +32,19 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
       if (movement > 30 &&
           DateTime.now().difference(_lastShakeAt).inSeconds > 2) {
         _lastShakeAt = DateTime.now();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                  'Accelerometer detected a shake. Refreshing scholarships...'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
         _searchScholarships();
       }
     });
+    Future.microtask(_searchScholarships);
   }
 
   @override
@@ -211,9 +221,17 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
                   values: const [
                     'Any',
                     'UK',
+                    'USA',
                     'Global',
+                    'Europe',
                     'Australia',
-                    'New Zealand'
+                    'New Zealand',
+                    'Japan',
+                    'Germany',
+                    'Korea',
+                    'Canada',
+                    'Sweden',
+                    'China',
                   ],
                   onChanged: (v) => setSheetState(() => _country = v)),
               const SizedBox(height: 12),
@@ -256,8 +274,7 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
     if (mounted) setState(() {});
   }
 
-  List<Scholarship> get _visibleScholarships =>
-      _apiResults.isNotEmpty ? _apiResults : _popularScholarships;
+  List<Scholarship> get _visibleScholarships => _apiResults;
 
   @override
   Widget build(BuildContext context) {
@@ -328,6 +345,31 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
                   style: const TextStyle(color: Colors.red, fontSize: 12)),
             ],
             const SizedBox(height: 34),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE6F3FF),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFC7E4FF)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.screen_rotation_alt_rounded,
+                      color: Color(0xFF266291)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Sensor active: shake your phone to refresh scholarship results.',
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF34536A),
+                          fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             const Text('Quick Tools',
                 style: TextStyle(
                     fontSize: 26,
@@ -366,6 +408,22 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
             const SizedBox(height: 8),
             for (final item in _visibleScholarships)
               _ScholarshipCard(item: item),
+            if (!_isLoading && _visibleScholarships.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Text(
+                  'No scholarships match your search yet. Try another keyword, country, or level.',
+                  style: TextStyle(
+                    color: Color(0xFF717880),
+                    fontWeight: FontWeight.w700,
+                    height: 1.35,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -432,92 +490,91 @@ class _ScholarshipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 24),
-      decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x0F000000), blurRadius: 14, offset: Offset(0, 8))
-          ]),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(10)),
-                child: Image.asset(
-                    item.name.toLowerCase().contains('chevening')
-                        ? 'assets/images/chevening.png'
-                        : 'assets/images/article.png',
-                    height: 160,
-                    width: double.infinity,
-                    fit: BoxFit.cover),
-              ),
-              Positioned(
-                top: 12,
-                left: 12,
-                child: Chip(
-                    label: Text(item.country.toUpperCase()),
-                    avatar: const Icon(Icons.star_border, size: 16),
-                    backgroundColor: Colors.white),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: () => context.push('/scholarship-detail', extra: item),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 24),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x0F000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 8))
+            ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
               children: [
-                Text(item.name,
-                    style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0D1C2E))),
-                const SizedBox(height: 8),
-                Text(item.summary,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.35,
-                        color: Color(0xFF717880),
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    const Icon(Icons.event, color: Colors.red, size: 18),
-                    const SizedBox(width: 6),
-                    Expanded(
-                        child: Text('Deadline: ${item.deadlineLabel}',
-                            style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.red,
-                                fontWeight: FontWeight.w700))),
-                    FilledButton(
-                      onPressed: () async {
-                        final uri = Uri.tryParse(item.url);
-                        if (uri != null) {
-                          await launchUrl(uri,
-                              mode: LaunchMode.externalApplication);
-                        }
-                      },
-                      style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF87BDF1),
-                          foregroundColor: const Color(0xFF004C79),
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          minimumSize: const Size(0, 38)),
-                      child: const Text('Apply'),
-                    ),
-                  ],
+                ClipRRect(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(10)),
+                  child: Image.asset(
+                      item.heroImageAsset ?? 'assets/images/article.png',
+                      height: 160,
+                      width: double.infinity,
+                      fit: BoxFit.cover),
+                ),
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Chip(
+                      label: Text(item.country.toUpperCase()),
+                      avatar: const Icon(Icons.star_border, size: 16),
+                      backgroundColor: Colors.white),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.name,
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0D1C2E))),
+                  const SizedBox(height: 8),
+                  Text(item.summary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 15,
+                          height: 1.35,
+                          color: Color(0xFF717880),
+                          fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      const Icon(Icons.event, color: Colors.red, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(
+                          child: Text('Deadline: ${item.deadlineLabel}',
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w700))),
+                      FilledButton(
+                        onPressed: () =>
+                            context.push('/scholarship-detail', extra: item),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF87BDF1),
+                            foregroundColor: const Color(0xFF004C79),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            minimumSize: const Size(0, 38)),
+                        child: const Text('Details'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -568,39 +625,3 @@ class _FilterDropdown extends StatelessWidget {
     );
   }
 }
-
-const _popularScholarships = [
-  Scholarship(
-    name: 'Chevening Scholarship 2024',
-    provider: 'Chevening Awards',
-    country: 'UK',
-    level: 'Master',
-    status: 'open',
-    deadlineLabel: 'Nov 07',
-    summary:
-        'Full financial support for any eligible Master degree at any UK university.',
-    url: 'https://www.chevening.org/scholarships/',
-  ),
-  Scholarship(
-    name: 'Fulbright Foreign Student',
-    provider: 'Fulbright',
-    country: 'Global',
-    level: 'Graduate',
-    status: 'open',
-    deadlineLabel: 'Oct 15',
-    summary:
-        'Graduate study, research, or teaching assistantships in the United States.',
-    url: 'https://foreign.fulbrightonline.org/',
-  ),
-  Scholarship(
-    name: 'Erasmus+ Master Loans',
-    provider: 'Erasmus+',
-    country: 'Erasmus+',
-    level: 'Master',
-    status: 'open',
-    deadlineLabel: 'Ongoing',
-    summary:
-        'EU-guaranteed loans with favorable pay-back terms for studies in Europe.',
-    url: 'https://erasmus-plus.ec.europa.eu/',
-  ),
-];

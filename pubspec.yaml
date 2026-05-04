@@ -1,4 +1,4 @@
-﻿name: study_abroad_companion
+name: study_abroad_companion
 description: Study Abroad Companion app
 publish_to: none
 version: 1.0.0+1
@@ -21,6 +21,7 @@ dependencies:
   geolocator: ^13.0.2
   local_auth: ^2.3.0
   sensors_plus: ^6.1.1
+  flutter_local_notifications: ^21.0.0
 
 dev_dependencies:
   flutter_test:

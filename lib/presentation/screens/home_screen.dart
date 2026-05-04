@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import '../../models/article.dart';
 import '../../services/local/database_helper.dart';
+import '../../services/local_notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onOpenLearn});
@@ -15,14 +17,16 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const _tips = [
-    'Tip: Di Jepang, ketepatan waktu sangat penting.',
-    'Tip: Siapkan dokumen visa minimal 3 bulan sebelum intake.',
-    'Tip: Cari scholarship deadline sebelum memilih kampus.',
+    'Gyroscope tip: Rotate your phone to reveal a new study abroad tip.',
+    'Tip: Prepare visa documents at least 3 months before intake.',
+    'Tip: Check scholarship deadlines before choosing universities.',
+    'Tip: Save digital copies of your passport, visa, and offer letter.',
   ];
 
   StreamSubscription<GyroscopeEvent>? _gyroSub;
   String _tip = _tips.first;
   DateTime _lastTipAt = DateTime.fromMillisecondsSinceEpoch(0);
+  List<StudyArticle> _articles = const [];
 
   @override
   void initState() {
@@ -30,9 +34,20 @@ class _HomeScreenState extends State<HomeScreen> {
     _gyroSub = gyroscopeEventStream().listen((event) {
       final movement = event.x.abs() + event.y.abs() + event.z.abs();
       if (movement > 5 && DateTime.now().difference(_lastTipAt).inSeconds > 2) {
+        if (!mounted) return;
         _lastTipAt = DateTime.now();
         _nextTip();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content:
+                Text('Gyroscope detected movement. New abroad tip unlocked.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
       }
+    });
+    DatabaseHelper.instance.getArticles(limit: 4).then((articles) {
+      if (mounted) setState(() => _articles = articles);
     });
   }
 
@@ -82,7 +97,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 IconButton.filled(
-                  onPressed: () => context.push('/notifications'),
+                  onPressed: () async {
+                    await LocalNotificationService.instance
+                        .showScholarshipDeadline();
+                    if (context.mounted) context.push('/notifications');
+                  },
                   style: IconButton.styleFrom(backgroundColor: Colors.white),
                   icon: const Icon(Icons.notifications_none_rounded,
                       color: Color(0xFF266291)),
@@ -151,23 +170,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w900))),
                 TextButton(
-                    onPressed: () => _showArticle(context),
+                    onPressed: _articles.isEmpty
+                        ? null
+                        : () => context.push('/article-detail',
+                            extra: _articles.first),
                     child: const Text('View All')),
               ],
             ),
-            _ArticleTile(
-              image: 'assets/images/article.png',
-              title: 'The Secret to Tense Consistency',
-              subtitle: 'Consistency is key to mastering grammar...',
-              onTap: () => _showArticle(context),
-            ),
-            const SizedBox(height: 14),
-            _ArticleTile(
-              image: 'assets/images/gamification_student.png',
-              title: 'Mastering the Semicolon',
-              subtitle: 'Avoid common pitfalls in punctuation...',
-              onTap: () => context.go('/app'),
-            ),
+            if (_articles.isEmpty)
+              const Center(child: CircularProgressIndicator())
+            else
+              for (final article in _articles.take(2)) ...[
+                _ArticleTile(
+                  image: article.imageAsset,
+                  title: article.title,
+                  subtitle: article.summary,
+                  onTap: () => context.push('/article-detail', extra: article),
+                ),
+                const SizedBox(height: 14),
+              ],
             const SizedBox(height: 26),
             SizedBox(
               height: 72,
@@ -185,29 +206,31 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 16),
             GestureDetector(
               onTap: _nextTip,
-              child: Text(_tip,
-                  textAlign: TextAlign.center,
-                  style:
-                      const TextStyle(fontSize: 12, color: Color(0xFF567184))),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE6F3FF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFC7E4FF)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.threed_rotation_rounded,
+                        color: Color(0xFF266291)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(_tip,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF567184),
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showArticle(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('The Key to Success: Consistent Study Habits'),
-        content: const Text(
-            'A steady 20-minute grammar routine is easier to maintain than one long weekly session. Pair quiz practice with a small review note after every mistake.'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close')),
-        ],
       ),
     );
   }

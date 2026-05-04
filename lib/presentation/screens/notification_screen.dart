@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/local_notification_service.dart';
 
 class NotificationScreen extends StatelessWidget {
   const NotificationScreen({super.key});
@@ -57,15 +58,113 @@ class NotificationScreen extends StatelessWidget {
             Expanded(
               child: ListView.separated(
                 padding: EdgeInsets.zero,
-                itemCount: _items.length,
+                itemCount: _items.length + 1,
                 separatorBuilder: (_, __) =>
                     const Divider(height: 1, color: Color(0xFF95C2E8)),
-                itemBuilder: (context, index) =>
-                    _NotificationTile(data: _items[index], index: index),
+                itemBuilder: (context, index) {
+                  if (index == 0) return const _NotificationActions();
+                  return _NotificationTile(
+                      data: _items[index - 1], index: index - 1);
+                },
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NotificationActions extends StatefulWidget {
+  const _NotificationActions();
+
+  @override
+  State<_NotificationActions> createState() => _NotificationActionsState();
+}
+
+class _NotificationActionsState extends State<_NotificationActions> {
+  bool _scheduled = false;
+
+  Future<void> _run(Future<void> Function() action, String message) async {
+    await action();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: const Color(0xFFF8F8FC),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Notification Center',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Send real device notifications for deadline alerts, study reminders, and app updates.',
+            style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: Color(0xFF717880),
+                fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: () => _run(
+                    LocalNotificationService.instance.showScholarshipDeadline,
+                    'Deadline notification sent.'),
+                icon: const Icon(Icons.event_available_rounded, size: 18),
+                label: const Text('Deadline'),
+              ),
+              FilledButton.icon(
+                onPressed: () => _run(
+                    LocalNotificationService.instance.showStudyReminder,
+                    'Study reminder sent.'),
+                icon: const Icon(Icons.school_rounded, size: 18),
+                label: const Text('Study'),
+              ),
+              FilledButton.icon(
+                onPressed: () => _run(
+                    LocalNotificationService.instance.showFeatureUpdate,
+                    'Feature update notification sent.'),
+                icon: const Icon(Icons.new_releases_rounded, size: 18),
+                label: const Text('Update'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _scheduled,
+            activeThumbColor: const Color(0xFF266291),
+            title: const Text('Daily study reminder',
+                style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('Repeat once per day on this device.'),
+            onChanged: (value) async {
+              setState(() => _scheduled = value);
+              if (value) {
+                await _run(
+                    LocalNotificationService
+                        .instance.scheduleDailyStudyReminder,
+                    'Daily reminder scheduled.');
+              } else {
+                await _run(
+                    LocalNotificationService.instance.cancelScheduledReminders,
+                    'Daily reminder turned off.');
+              }
+            },
+          ),
+        ],
       ),
     );
   }
