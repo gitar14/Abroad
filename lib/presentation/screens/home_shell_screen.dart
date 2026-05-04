@@ -15,17 +15,17 @@ class HomeShellScreen extends StatefulWidget {
 class _HomeShellScreenState extends State<HomeShellScreen> {
   int _index = 0;
 
-  final _screens = const [
-    HomeScreen(),
-    InfoScreen(),
-    LearnScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final screens = [
+      HomeScreen(onOpenLearn: () => setState(() => _index = 2)),
+      const InfoScreen(),
+      const LearnScreen(),
+      const ProfileScreen(),
+    ];
+
     return Scaffold(
-      body: _screens[_index],
+      body: screens[_index],
       bottomNavigationBar:
           AppBottomNav(index: _index, onTap: (v) => setState(() => _index = v)),
     );

@@ -15,7 +15,9 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _biometricEnabled = false;
   bool _isSubmitting = false;
+  bool _feedbackLoaded = false;
   AuthUser? _user;
+  List<FeedbackEntry> _feedbackHistory = const [];
   final _kritikController = TextEditingController();
   final _saranController = TextEditingController();
 
@@ -51,6 +53,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _biometricEnabled = enabled;
       _user = user;
     });
+    await _loadFeedbackHistory();
+  }
+
+  Future<void> _loadFeedbackHistory() async {
+    try {
+      final history = await ref.read(authServiceProvider).getFeedbackHistory();
+      if (mounted) {
+        setState(() {
+          _feedbackHistory = history;
+          _feedbackLoaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _feedbackHistory = const [];
+          _feedbackLoaded = true;
+        });
+      }
+    }
   }
 
   Future<void> _toggleBiometric(bool value) async {
@@ -63,8 +85,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         );
         return;
       }
+      final token = await ref.read(tokenStorageProvider).getToken();
+      final user = _user ?? await ref.read(authServiceProvider).me();
+      if (token != null) {
+        await ref.read(biometricServiceProvider).saveAccountSession(
+              email: user.email,
+              token: token,
+            );
+      }
+    } else {
+      await ref.read(biometricServiceProvider).clearSavedAccount();
     }
-    await ref.read(biometricServiceProvider).setEnabled(value);
     setState(() => _biometricEnabled = value);
   }
 
@@ -73,7 +104,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final saran = _saranController.text.trim();
     if (kritik.isEmpty || saran.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Isi kritik dan saran dulu.')),
+        const SnackBar(content: Text('Please fill in both feedback fields.')),
       );
       return;
     }
@@ -85,12 +116,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           .submitFeedback(kritik: kritik, saran: saran);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saran & Kesan TPM berhasil dikirim.')),
+        const SnackBar(content: Text('TPM feedback submitted successfully.')),
       );
+      await _loadFeedbackHistory();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal kirim feedback: $error')),
+        SnackBar(content: Text('Failed to submit feedback: $error')),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -141,6 +173,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          const Text('TPM Feedback History',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          if (!_feedbackLoaded)
+            const Center(child: CircularProgressIndicator())
+          else if (_feedbackHistory.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFB8DCF7)),
+              ),
+              child: const Text(
+                'No feedback has been saved yet. Submit your feedback and it will appear here from the database.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF567184)),
+              ),
+            )
+          else
+            for (final item in _feedbackHistory)
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFB8DCF7)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(item.createdAt,
+                              style: const TextStyle(
+                                  fontSize: 12, color: Color(0xFF567184))),
+                        ),
+                        Chip(
+                          label: Text(item.status),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    Text('Critique: ${item.kritik}'),
+                    const SizedBox(height: 4),
+                    Text('Suggestion: ${item.saran}'),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 12),
           FigmaSectionCard(
             title: 'Biometric Login',
             subtitle: 'Use fingerprint or face unlock for quick sign in.',
@@ -158,20 +241,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Saran & Kesan TPM',
+                const Text('TPM Feedback',
                     style:
                         TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _kritikController,
                   maxLines: 3,
-                  decoration: const InputDecoration(hintText: 'Kritik'),
+                  decoration: const InputDecoration(hintText: 'Critique'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _saranController,
                   maxLines: 3,
-                  decoration: const InputDecoration(hintText: 'Saran'),
+                  decoration: const InputDecoration(hintText: 'Suggestion'),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -179,8 +262,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   child: FilledButton.icon(
                     onPressed: _isSubmitting ? null : _submitFeedback,
                     icon: const Icon(Icons.send_outlined),
-                    label:
-                        Text(_isSubmitting ? 'Mengirim...' : 'Kirim Feedback'),
+                    label: Text(
+                        _isSubmitting ? 'Submitting...' : 'Submit Feedback'),
                   ),
                 ),
               ],

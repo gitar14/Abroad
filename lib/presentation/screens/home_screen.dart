@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import '../../services/local/database_helper.dart';
-import '../widgets/figma_primitives.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onOpenLearn});
+
+  final VoidCallback? onOpenLearn;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -16,8 +17,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _tips = [
     'Tip: Di Jepang, ketepatan waktu sangat penting.',
     'Tip: Siapkan dokumen visa minimal 3 bulan sebelum intake.',
-    'Tip: Kampus UK sering meminta personal statement yang spesifik.',
-    'Tip: Cari kota dengan transportasi publik kuat untuk menghemat biaya.',
+    'Tip: Cari scholarship deadline sebelum memilih kampus.',
   ];
 
   StreamSubscription<GyroscopeEvent>? _gyroSub;
@@ -31,10 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final movement = event.x.abs() + event.y.abs() + event.z.abs();
       if (movement > 5 && DateTime.now().difference(_lastTipAt).inSeconds > 2) {
         _lastTipAt = DateTime.now();
-        setState(() {
-          final next = (_tips.indexOf(_tip) + 1) % _tips.length;
-          _tip = _tips[next];
-        });
+        _nextTip();
       }
     });
   }
@@ -45,132 +42,220 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _nextTip() {
+    setState(() {
+      final next = (_tips.indexOf(_tip) + 1) % _tips.length;
+      _tip = _tips[next];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FigmaGradientScaffold(
-      showTopCircle: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        children: [
-          Row(
-            children: [
-              const CircleAvatar(
-                radius: 24,
-                backgroundColor: Colors.white,
-                child: Icon(Icons.person, color: Color(0xFF3D82E6)),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Hello, Kak Gem',
-                        style: TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.w800)),
-                    SizedBox(height: 3),
-                    Text('Ready for your abroad journey?',
-                        style:
-                            TextStyle(fontSize: 12, color: Color(0xFF567184))),
-                  ],
-                ),
-              ),
-              IconButton.filled(
-                onPressed: () => context.push('/notifications'),
-                icon: const Icon(Icons.notifications_none_rounded),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.74),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFE7F5FF), Color(0xFFF9FCFF)],
+        ),
+      ),
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
+          children: [
+            Row(
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.format_quote_rounded, color: Color(0xFF3D82E6)),
-                    SizedBox(width: 8),
-                    Text('Daily Motivation',
-                        style: TextStyle(fontWeight: FontWeight.w800)),
-                  ],
+                const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: Color(0xFFD9ECFF),
+                  child: Icon(Icons.person, color: Color(0xFF266291)),
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Success is where preparation and opportunity meet.',
-                  style: TextStyle(
-                      fontSize: 18, height: 1.28, fontWeight: FontWeight.w800),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Text(
+                    'Hello, User',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF0D1C2E),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => context.push('/chat'),
-                  icon: const Icon(Icons.smart_toy_outlined),
-                  label: const Text('Ask Lexie Advisor'),
+                IconButton.filled(
+                  onPressed: () => context.push('/notifications'),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white),
+                  icon: const Icon(Icons.notifications_none_rounded,
+                      color: Color(0xFF266291)),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          const AbroadPageHeader(
-              title: 'Today Overview',
-              subtitle: 'SQLite progress, reminder, and article'),
-          const SizedBox(height: 12),
-          const _ProgressPanel(),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: const [
-              FeaturePill(icon: Icons.public, label: 'University API'),
-              FeaturePill(icon: Icons.currency_exchange, label: 'Currency'),
-              FeaturePill(icon: Icons.schedule, label: 'Timezone'),
-              FeaturePill(icon: Icons.vibration, label: 'Gyro tips'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const FigmaSectionCard(
-            title: 'Today Article',
-            subtitle:
-                'How Indonesian students choose the right major, country, and scholarship timeline.',
-            trailing: Icon(Icons.article_outlined, color: Color(0xFF3D82E6)),
-          ),
-          const FigmaSectionCard(
-            title: 'Study Reminder',
-            subtitle:
-                'Time to practice English today. Keep your learning streak active.',
-            trailing: Icon(Icons.alarm_rounded, color: Color(0xFF3D82E6)),
-          ),
-          const FigmaSectionCard(
-            title: 'Gyroscope Tip',
-            subtitle:
-                'Rotate your phone to reveal a random study abroad culture tip.',
-            trailing: Icon(Icons.screen_rotation_alt_outlined,
-                color: Color(0xFF3D82E6)),
-          ),
-          FigmaSectionCard(
-            title: 'Current Tip',
-            subtitle: _tip,
-            trailing:
-                const Icon(Icons.lightbulb_outline, color: Color(0xFF3D82E6)),
-          ),
+            const SizedBox(height: 30),
+            const _QuoteCard(),
+            const SizedBox(height: 24),
+            const _ProgressCard(),
+            const SizedBox(height: 24),
+            InkWell(
+              onTap: () => context.push('/chat'),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: 210,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF9CCDFC), Color(0xFF73B4EE)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Color(0x22000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 6))
+                  ],
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 78,
+                      height: 78,
+                      decoration: const BoxDecoration(
+                          color: Color(0x55FFFFFF), shape: BoxShape.circle),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Image.asset('assets/images/bot_badge.png',
+                            fit: BoxFit.contain),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text('Chat with Lexie',
+                        style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white)),
+                    const SizedBox(height: 4),
+                    const Text('Your AI study abroad assistant',
+                        style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xEFFFFFFF))),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
+            Row(
+              children: [
+                const Expanded(
+                    child: Text('Recommended for You',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w900))),
+                TextButton(
+                    onPressed: () => _showArticle(context),
+                    child: const Text('View All')),
+              ],
+            ),
+            _ArticleTile(
+              image: 'assets/images/article.png',
+              title: 'The Secret to Tense Consistency',
+              subtitle: 'Consistency is key to mastering grammar...',
+              onTap: () => _showArticle(context),
+            ),
+            const SizedBox(height: 14),
+            _ArticleTile(
+              image: 'assets/images/gamification_student.png',
+              title: 'Mastering the Semicolon',
+              subtitle: 'Avoid common pitfalls in punctuation...',
+              onTap: () => context.go('/app'),
+            ),
+            const SizedBox(height: 26),
+            SizedBox(
+              height: 72,
+              child: FilledButton.icon(
+                onPressed: widget.onOpenLearn,
+                icon: const Icon(Icons.playlist_add_check_rounded),
+                label: const Text('Take Today\'s Quiz',
+                    style:
+                        TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF266291),
+                    foregroundColor: Colors.white),
+              ),
+            ),
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: _nextTip,
+              child: Text(_tip,
+                  textAlign: TextAlign.center,
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFF567184))),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showArticle(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('The Key to Success: Consistent Study Habits'),
+        content: const Text(
+            'A steady 20-minute grammar routine is easier to maintain than one long weekly session. Pair quiz practice with a small review note after every mistake.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close')),
         ],
       ),
     );
   }
 }
 
-class _ProgressPanel extends StatefulWidget {
-  const _ProgressPanel();
+class _QuoteCard extends StatelessWidget {
+  const _QuoteCard();
 
   @override
-  State<_ProgressPanel> createState() => _ProgressPanelState();
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+      decoration: BoxDecoration(
+          color: Colors.white, borderRadius: BorderRadius.circular(28)),
+      child: const Column(
+        children: [
+          Icon(Icons.format_quote_rounded, color: Color(0xFF266291), size: 32),
+          SizedBox(height: 8),
+          Text(
+            '"Grammar is the logic of speech, even as logic is the grammar of reason."',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 18,
+                height: 1.35,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF0D1C2E)),
+          ),
+          SizedBox(height: 14),
+          Text('Quote from Richard Chenevix Trench',
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF717880),
+                  fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
 }
 
-class _ProgressPanelState extends State<_ProgressPanel> {
-  Map<String, int>? _progress;
+class _ProgressCard extends StatefulWidget {
+  const _ProgressCard();
+
+  @override
+  State<_ProgressCard> createState() => _ProgressCardState();
+}
+
+class _ProgressCardState extends State<_ProgressCard> {
+  Map<String, int> _progress = const {};
 
   @override
   void initState() {
@@ -182,73 +267,103 @@ class _ProgressPanelState extends State<_ProgressPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = _progress ??
-        {
-          'reading_score': 0,
-          'listening_score': 0,
-          'writing_score': 0,
-          'speaking_score': 0,
-          'total_points': 0,
-          'streak_day': 0,
-        };
-    final skills = [
-      ('Reading', (progress['reading_score'] ?? 0) / 100),
-      ('Listening', (progress['listening_score'] ?? 0) / 100),
-      ('Writing', (progress['writing_score'] ?? 0) / 100),
-      ('Speaking', (progress['speaking_score'] ?? 0) / 100),
-    ];
-
+    final mastery = (_progress['reading_score'] ?? 0).clamp(0, 100);
+    final level = ((_progress['total_points'] ?? 0) ~/ 250) + 1;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFFD9ECFF),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFB8DCF7)),
+        color: const Color(0xFFEFF4FF),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFD5E3FC)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text('$mastery%',
+              style: const TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  color: Color(0xFF266291))),
+          const SizedBox(height: 4),
+          const Text('Grammar Mastery',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF41474F))),
+          const SizedBox(height: 28),
           Row(
             children: [
-              const Icon(Icons.emoji_events_outlined, color: Color(0xFF3D82E6)),
-              const SizedBox(width: 8),
               const Expanded(
-                  child: Text('IELTS Progress',
+                  child: Text('Current Progress',
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800))),
-              Text('${progress['total_points'] ?? 0} pts',
+                          color: Color(0xFF717880),
+                          fontWeight: FontWeight.w800))),
+              Text('Level $level/20',
                   style: const TextStyle(
-                      fontWeight: FontWeight.w800, color: Color(0xFF3D82E6))),
+                      color: Color(0xFF717880), fontWeight: FontWeight.w800)),
             ],
           ),
-          const SizedBox(height: 14),
-          for (final skill in skills) ...[
-            Row(
-              children: [
-                SizedBox(
-                    width: 72,
-                    child: Text(skill.$1,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700))),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: skill.$2,
-                      minHeight: 8,
-                      backgroundColor: Colors.white,
-                      color: const Color(0xFF3D82E6),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text('${(skill.$2 * 100).round()}%',
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w800)),
-              ],
-            ),
-            const SizedBox(height: 9),
-          ],
+          const SizedBox(height: 10),
+          LinearProgressIndicator(
+              value: mastery / 100,
+              minHeight: 12,
+              borderRadius: BorderRadius.circular(99),
+              color: const Color(0xFF266291),
+              backgroundColor: Colors.white),
         ],
+      ),
+    );
+  }
+}
+
+class _ArticleTile extends StatelessWidget {
+  const _ArticleTile(
+      {required this.image,
+      required this.title,
+      required this.subtitle,
+      required this.onTap});
+  final String image;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+            color: Colors.white, borderRadius: BorderRadius.circular(28)),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child:
+                  Image.asset(image, width: 82, height: 82, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF0D1C2E))),
+                  const SizedBox(height: 8),
+                  Text(subtitle,
+                      style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF717880),
+                          fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

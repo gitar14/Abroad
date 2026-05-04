@@ -74,7 +74,12 @@ class FigmaLogoPlaceholder extends StatelessWidget {
     return SizedBox(
       width: width,
       height: height,
-      child: CustomPaint(painter: _AbroadLogoPainter()),
+      child: Image.asset(
+        'assets/images/abroad_logo.png',
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) =>
+            CustomPaint(painter: _AbroadLogoPainter()),
+      ),
     );
   }
 }
@@ -104,10 +109,15 @@ class FigmaPanelCard extends StatelessWidget {
 
 class FigmaSectionCard extends StatelessWidget {
   const FigmaSectionCard(
-      {super.key, required this.title, required this.subtitle, this.trailing});
+      {super.key,
+      required this.title,
+      required this.subtitle,
+      this.trailing,
+      this.onTap});
   final String title;
   final String subtitle;
   final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +133,7 @@ class FigmaSectionCard extends StatelessWidget {
         ],
       ),
       child: ListTile(
+        onTap: onTap,
         title: Text(title,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
         subtitle:

@@ -11,16 +11,26 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _pages = [
-    _OnboardData('Discover Your Next Opportunity!',
-        'Easily find scholarships, internships, and programs that match your dreams.'),
-    _OnboardData('Your Personal Study Assistant!',
-        'Ask anything about scholarships, IELTS, or applications. Lexie is here to help, 24/7!'),
-    _OnboardData('Join the Community!',
-        'Share your journey, ask questions, and connect with others chasing the same dream.'),
-    _OnboardData('Level Up Your English Skills!',
-        'Practice grammar, prepare for tests like IELTS/TOEFL, and boost your confidence.'),
-    _OnboardData('Ace Your Application Journey!',
-        'Get step-by-step guidance for writing CVs, motivation letters, and applying for visas.'),
+    _OnboardData(
+        'Discover Your Next Opportunity!',
+        'Easily find scholarships, internships, and programs that match your dreams.',
+        'assets/images/graduate_certificate.png'),
+    _OnboardData(
+        'Your Personal Study Assistant!',
+        'Ask anything about scholarships, IELTS, or applications. Lexie is here to help, 24/7!',
+        'assets/images/ai_robot.png'),
+    _OnboardData(
+        'Join the Community!',
+        'Share your journey, ask questions, and connect with others chasing the same dream.',
+        'assets/images/community.png'),
+    _OnboardData(
+        'Level Up Your English Skills!',
+        'Practice grammar, prepare for tests like IELTS/TOEFL, and boost your confidence.',
+        'assets/images/gamification_student.png'),
+    _OnboardData(
+        'Ace Your Application Journey!',
+        'Get step-by-step guidance for writing CVs, motivation letters, and applying for visas.',
+        'assets/images/travel_woman.png'),
   ];
 
   int _index = 0;
@@ -37,7 +47,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               flex: 6,
               child: Center(
-                  child: BlueLineIllustration(variant: _index, height: 355)),
+                child:
+                    Image.asset(item.asset, height: 355, fit: BoxFit.contain),
+              ),
             ),
             const SizedBox(height: 14),
             Text(item.title,
@@ -115,7 +127,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _OnboardData {
-  const _OnboardData(this.title, this.subtitle);
+  const _OnboardData(this.title, this.subtitle, this.asset);
   final String title;
   final String subtitle;
+  final String asset;
 }

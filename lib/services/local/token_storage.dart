@@ -18,4 +18,8 @@ class TokenStorage {
   Future<void> clearToken() async {
     await _storage.delete(key: _tokenKey);
   }
+
+  Future<void> restoreToken(String token) async {
+    await saveToken(token);
+  }
 }

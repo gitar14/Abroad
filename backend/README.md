@@ -18,6 +18,10 @@ Default base URL: `http://localhost:4000`
   - body: `{ "email": "...", "password": "..." }`
 - `GET /auth/me` (protected)
   - header: `Authorization: Bearer <jwt_token>`
+- `POST /ai/chat` (protected)
+  - header: `Authorization: Bearer <jwt_token>`
+  - body: `{ "message": "Budget 100 juta cocok ke mana?", "history": [] }`
+  - requires `OPENAI_API_KEY` in `backend/.env`
 
 ## Response Shape
 

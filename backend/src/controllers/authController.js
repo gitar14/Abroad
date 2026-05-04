@@ -171,9 +171,28 @@ function submitFeedback(req, res) {
   );
 }
 
+function listFeedback(req, res) {
+  const idUser = req.user?.id_user;
+  db.all(
+    "SELECT id, kritik, saran, status, created_at FROM feedback_tpm WHERE id_user = ? ORDER BY id DESC LIMIT 20",
+    [idUser],
+    (err, rows) => {
+      if (err) {
+        return res.status(500).json({ success: false, message: "Failed to load feedback", error: err.message });
+      }
+      return res.json({
+        success: true,
+        message: "Feedback history fetched",
+        data: rows,
+      });
+    }
+  );
+}
+
 module.exports = {
   register,
   login,
   me,
   submitFeedback,
+  listFeedback,
 };

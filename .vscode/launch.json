@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Flutter: Emulator",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=http://10.0.2.2:4001",
+        "--dart-define=OPENAI_API_KEY=ISI_OPENAI_API_KEY_KAMU"
+      ]
+    },
+    {
+      "name": "Flutter: Physical Device",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=http://192.168.100.21:4001",
+        "--dart-define=OPENAI_API_KEY=ISI_OPENAI_API_KEY_KAMU"
+      ]
+    }
+  ]
+}

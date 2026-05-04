@@ -15,6 +15,7 @@ if (!fs.existsSync(dataDir)) {
 require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
@@ -40,6 +41,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/auth", authRoutes);
+app.use("/ai", aiRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

@@ -1,5 +1,6 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+import '../../models/grammar_question.dart';
 import '../../models/university.dart';
 
 enum BookmarkInsertStatus { inserted, duplicate }
@@ -9,7 +10,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const _dbName = 'study_abroad_companion.db';
-  static const _dbVersion = 3;
+  static const _dbVersion = 4;
 
   Database? _database;
 
@@ -36,6 +37,9 @@ class DatabaseHelper {
         }
         if (oldVersion < 3) {
           await _migrateBookmarkTable(db);
+          await _createTables(db);
+        }
+        if (oldVersion < 4) {
           await _createTables(db);
         }
       },
@@ -112,11 +116,55 @@ class DatabaseHelper {
       )
     ''');
 
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS grammar_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        prompt TEXT NOT NULL,
+        option_a TEXT NOT NULL,
+        option_b TEXT NOT NULL,
+        option_c TEXT NOT NULL,
+        option_d TEXT NOT NULL,
+        correct_index INTEGER NOT NULL,
+        topic TEXT NOT NULL,
+        level TEXT NOT NULL,
+        explanation TEXT NOT NULL,
+        tip TEXT NOT NULL
+      )
+    ''');
+
     await db.insert(
       'quiz_progress',
       {'id': 1},
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
+
+    await _seedGrammarQuestions(db);
+  }
+
+  Future<void> _seedGrammarQuestions(Database db) async {
+    final count = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM grammar_questions'),
+        ) ??
+        0;
+    if (count >= _grammarSeed.length) return;
+
+    await db.delete('grammar_questions');
+    final batch = db.batch();
+    for (final question in _grammarSeed) {
+      batch.insert('grammar_questions', {
+        'prompt': question.prompt,
+        'option_a': question.options[0],
+        'option_b': question.options[1],
+        'option_c': question.options[2],
+        'option_d': question.options[3],
+        'correct_index': question.correctIndex,
+        'topic': question.topic,
+        'level': question.level,
+        'explanation': question.explanation,
+        'tip': question.tip,
+      });
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<BookmarkInsertStatus> insertBookmarkedUniversity(
@@ -239,4 +287,269 @@ class DatabaseHelper {
         )
         .toList();
   }
+
+  Future<List<GrammarQuestion>> getGrammarQuestions({int limit = 10}) async {
+    final db = await database;
+    final rows = await db.query(
+      'grammar_questions',
+      orderBy: 'RANDOM()',
+      limit: limit,
+    );
+    return rows
+        .map(
+          (row) => GrammarQuestion(
+            prompt: row['prompt'] as String,
+            options: [
+              row['option_a'] as String,
+              row['option_b'] as String,
+              row['option_c'] as String,
+              row['option_d'] as String,
+            ],
+            correctIndex: row['correct_index'] as int,
+            topic: row['topic'] as String,
+            level: row['level'] as String,
+            explanation: row['explanation'] as String,
+            tip: row['tip'] as String,
+          ),
+        )
+        .toList();
+  }
 }
+
+const _grammarSeed = [
+  GrammarQuestion(
+    prompt: 'Choose the correct form: "She _____ to the store yesterday."',
+    options: ['go', 'goes', 'went', 'gone'],
+    correctIndex: 2,
+    topic: 'Verb Tense',
+    level: 'Intermediate',
+    explanation:
+        '"Yesterday" signals simple past, so the correct verb is "went".',
+    tip: 'Look for time markers like yesterday, last week, or in 2020.',
+  ),
+  GrammarQuestion(
+    prompt: 'Choose the correct form: "If it rains, we _____ at home."',
+    options: ['stayed', 'will stay', 'staying', 'would stayed'],
+    correctIndex: 1,
+    topic: 'Conditionals',
+    level: 'Intermediate',
+    explanation:
+        'The first conditional uses if + present simple, then will + base verb.',
+    tip: 'For real future possibilities, use will in the result clause.',
+  ),
+  GrammarQuestion(
+    prompt: 'Neither of the scholarship essays _____ complete.',
+    options: ['are', 'is', 'were', 'be'],
+    correctIndex: 1,
+    topic: 'Subject-Verb Agreement',
+    level: 'Intermediate',
+    explanation:
+        'Neither is treated as singular in formal grammar, so use "is".',
+    tip: 'Either and neither usually take singular verbs.',
+  ),
+  GrammarQuestion(
+    prompt: 'I am interested _____ studying in Japan.',
+    options: ['on', 'at', 'in', 'for'],
+    correctIndex: 2,
+    topic: 'Prepositions',
+    level: 'Beginner',
+    explanation: 'The phrase is "interested in" followed by a noun or gerund.',
+    tip: 'Memorize adjective-preposition pairs.',
+  ),
+  GrammarQuestion(
+    prompt: 'By next July, I _____ my IELTS preparation.',
+    options: ['finish', 'finished', 'will have finished', 'am finish'],
+    correctIndex: 2,
+    topic: 'Future Perfect',
+    level: 'Advanced',
+    explanation:
+        'Use future perfect for an action completed before a future time.',
+    tip: 'By + future time often points to will have + past participle.',
+  ),
+  GrammarQuestion(
+    prompt: 'The university requires applicants _____ submit transcripts.',
+    options: ['to', 'for', 'by', 'with'],
+    correctIndex: 0,
+    topic: 'Verb Pattern',
+    level: 'Intermediate',
+    explanation: 'Require someone to do something uses "to" + base verb.',
+    tip: 'After require + object, use to-infinitive.',
+  ),
+  GrammarQuestion(
+    prompt: 'My advisor suggested that I _____ earlier.',
+    options: ['applies', 'apply', 'applied', 'applying'],
+    correctIndex: 1,
+    topic: 'Subjunctive',
+    level: 'Advanced',
+    explanation:
+        'After suggested that, formal English uses the base verb: "I apply".',
+    tip: 'Suggest/recommend/insist + that often uses base verb.',
+  ),
+  GrammarQuestion(
+    prompt: 'This is the campus _____ I visited last month.',
+    options: ['who', 'where', 'which', 'whose'],
+    correctIndex: 2,
+    topic: 'Relative Clause',
+    level: 'Intermediate',
+    explanation:
+        'Campus is a thing/place as object of visited, so "which" works.',
+    tip: 'Use which/that for things and who for people.',
+  ),
+  GrammarQuestion(
+    prompt: 'The cost of living in London is _____ than in Bandung.',
+    options: ['expensive', 'more expensive', 'most expensive', 'as expensive'],
+    correctIndex: 1,
+    topic: 'Comparatives',
+    level: 'Beginner',
+    explanation: 'Use more + adjective + than for comparisons.',
+    tip: 'The word "than" usually signals comparative form.',
+  ),
+  GrammarQuestion(
+    prompt: 'I have been preparing my visa documents _____ two weeks.',
+    options: ['since', 'for', 'during', 'until'],
+    correctIndex: 1,
+    topic: 'Present Perfect Continuous',
+    level: 'Intermediate',
+    explanation: 'Use "for" with a duration such as two weeks.',
+    tip: 'Use for + duration, since + starting point.',
+  ),
+  GrammarQuestion(
+    prompt: 'The scholarship application must _____ before the deadline.',
+    options: ['submit', 'submitted', 'be submitted', 'submitting'],
+    correctIndex: 2,
+    topic: 'Passive Voice',
+    level: 'Intermediate',
+    explanation: 'With must in passive voice, use must be + past participle.',
+    tip: 'Modal passive pattern: modal + be + V3.',
+  ),
+  GrammarQuestion(
+    prompt: 'Although the test was difficult, she _____ a high score.',
+    options: ['achieve', 'achieved', 'achieves', 'was achieve'],
+    correctIndex: 1,
+    topic: 'Past Tense',
+    level: 'Beginner',
+    explanation: 'The sentence refers to a past event, so use achieved.',
+    tip: 'Keep tense consistent within a past narrative.',
+  ),
+  GrammarQuestion(
+    prompt: 'You _____ bring original documents to the embassy interview.',
+    options: ['should', 'are', 'did', 'were'],
+    correctIndex: 0,
+    topic: 'Modals',
+    level: 'Beginner',
+    explanation: 'Should gives advice or recommendation.',
+    tip: 'Use should for practical advice.',
+  ),
+  GrammarQuestion(
+    prompt: 'The students _____ received offers will attend orientation.',
+    options: ['which', 'whose', 'who', 'where'],
+    correctIndex: 2,
+    topic: 'Relative Pronouns',
+    level: 'Intermediate',
+    explanation: 'Students are people, so use "who".',
+    tip: 'Use who for people.',
+  ),
+  GrammarQuestion(
+    prompt: 'If I had known the deadline, I _____ earlier.',
+    options: ['apply', 'will apply', 'would have applied', 'am applying'],
+    correctIndex: 2,
+    topic: 'Third Conditional',
+    level: 'Advanced',
+    explanation: 'Use would have + V3 for unreal past results.',
+    tip: 'Had + V3 in the if-clause points to third conditional.',
+  ),
+  GrammarQuestion(
+    prompt: 'She speaks English _____ confidently than before.',
+    options: ['much', 'more', 'most', 'many'],
+    correctIndex: 1,
+    topic: 'Comparative Adverbs',
+    level: 'Intermediate',
+    explanation: 'Confidently is an adverb, so use more confidently.',
+    tip: 'Use more with longer adverbs ending in -ly.',
+  ),
+  GrammarQuestion(
+    prompt: 'The documents _____ on the table belong to the applicant.',
+    options: ['lay', 'lying', 'lies', 'lain'],
+    correctIndex: 1,
+    topic: 'Participles',
+    level: 'Advanced',
+    explanation:
+        'Use the present participle "lying" to describe documents on the table.',
+    tip: 'A participle can shorten a relative clause.',
+  ),
+  GrammarQuestion(
+    prompt: 'I look forward to _____ from the admissions office.',
+    options: ['hear', 'hearing', 'heard', 'be heard'],
+    correctIndex: 1,
+    topic: 'Gerunds',
+    level: 'Intermediate',
+    explanation: 'Look forward to is followed by a gerund, not an infinitive.',
+    tip: 'After look forward to, use verb-ing.',
+  ),
+  GrammarQuestion(
+    prompt: 'There _____ many reasons to study abroad.',
+    options: ['is', 'are', 'was', 'be'],
+    correctIndex: 1,
+    topic: 'There Is / There Are',
+    level: 'Beginner',
+    explanation: 'Reasons is plural, so use "are".',
+    tip: 'Match there is/are with the noun after it.',
+  ),
+  GrammarQuestion(
+    prompt:
+        'The university will contact you _____ your application is reviewed.',
+    options: ['because', 'after', 'although', 'unless'],
+    correctIndex: 1,
+    topic: 'Conjunctions',
+    level: 'Beginner',
+    explanation: 'After shows the sequence of events.',
+    tip:
+        'Choose conjunctions based on relationship: time, reason, contrast, condition.',
+  ),
+  GrammarQuestion(
+    prompt: 'My parents encouraged me _____ for scholarships.',
+    options: ['apply', 'to apply', 'applying', 'applied'],
+    correctIndex: 1,
+    topic: 'Infinitives',
+    level: 'Intermediate',
+    explanation: 'Encourage someone to do something uses to + base verb.',
+    tip: 'Encourage + object + to-infinitive.',
+  ),
+  GrammarQuestion(
+    prompt: 'The IELTS score, along with transcripts, _____ required.',
+    options: ['are', 'is', 'were', 'be'],
+    correctIndex: 1,
+    topic: 'Subject-Verb Agreement',
+    level: 'Advanced',
+    explanation:
+        'The main subject is "score", singular. The phrase after commas does not change it.',
+    tip: 'Ignore extra phrases between commas when finding the subject.',
+  ),
+  GrammarQuestion(
+    prompt: 'She has studied English _____ she entered university.',
+    options: ['for', 'during', 'since', 'while'],
+    correctIndex: 2,
+    topic: 'Present Perfect',
+    level: 'Intermediate',
+    explanation: 'Use since with a starting point in time.',
+    tip: 'Since marks when an action started.',
+  ),
+  GrammarQuestion(
+    prompt: 'The essay was so strong _____ it impressed the committee.',
+    options: ['that', 'than', 'because', 'if'],
+    correctIndex: 0,
+    topic: 'Result Clauses',
+    level: 'Intermediate',
+    explanation: 'So + adjective + that expresses result.',
+    tip: 'Use so...that to show consequence.',
+  ),
+  GrammarQuestion(
+    prompt: 'Applicants are advised _____ the official website regularly.',
+    options: ['check', 'to check', 'checking', 'checked'],
+    correctIndex: 1,
+    topic: 'Passive Advice',
+    level: 'Intermediate',
+    explanation: 'Be advised is followed by to + base verb.',
+    tip: 'Advised/recommended/required often take infinitives.',
+  ),
+];

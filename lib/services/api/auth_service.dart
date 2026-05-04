@@ -45,6 +45,29 @@ class AuthResult {
   final AuthUser user;
 }
 
+class FeedbackEntry {
+  const FeedbackEntry({
+    required this.kritik,
+    required this.saran,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String kritik;
+  final String saran;
+  final String status;
+  final String createdAt;
+
+  factory FeedbackEntry.fromJson(Map<String, dynamic> json) {
+    return FeedbackEntry(
+      kritik: json['kritik']?.toString() ?? '',
+      saran: json['saran']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'submitted',
+      createdAt: json['created_at']?.toString() ?? '',
+    );
+  }
+}
+
 class AuthService {
   AuthService({
     Dio? dio,
@@ -171,6 +194,29 @@ class AuthService {
         },
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
+    } on DioException catch (error) {
+      throw _toAuthException(error);
+    }
+  }
+
+  Future<List<FeedbackEntry>> getFeedbackHistory() async {
+    final token = await _tokenStorage.getToken();
+    if (token == null) {
+      throw const AuthApiException('Missing auth token. Please login first.');
+    }
+
+    try {
+      final response = await _dio.get(
+        '$baseUrl/auth/feedback',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final data = _asMap(response.data)['data'];
+      if (data is! List) return const [];
+      return data
+          .whereType<Map>()
+          .map(
+              (item) => FeedbackEntry.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
     } on DioException catch (error) {
       throw _toAuthException(error);
     }

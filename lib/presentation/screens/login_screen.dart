@@ -61,12 +61,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _biometricLogin() async {
     if (_isLoading) return;
 
-    final token = await ref.read(tokenStorageProvider).getToken();
+    final token = await ref.read(biometricServiceProvider).getSavedToken();
     if (token == null || token.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Login with email once before using biometric.')),
+            content: Text(
+                'Aktifkan biometric login dari Profile setelah login email.')),
       );
       return;
     }
@@ -84,6 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final success = await ref.read(biometricServiceProvider).authenticate();
     if (!mounted) return;
     if (success) {
+      await ref.read(tokenStorageProvider).restoreToken(token);
       final _ = await ref.refresh(authStateProvider.future);
       if (mounted) context.go('/app');
     } else {
@@ -179,7 +181,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton.icon(
                       onPressed: _isLoading ? null : _biometricLogin,
                       icon: const Icon(Icons.fingerprint),
-                      label: const Text('Biometric Login'),
+                      label: FutureBuilder<String?>(
+                        future:
+                            ref.read(biometricServiceProvider).getSavedEmail(),
+                        builder: (context, snapshot) => Text(
+                            snapshot.data == null
+                                ? 'Biometric Login'
+                                : 'Login as ${snapshot.data}'),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextButton(

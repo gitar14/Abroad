@@ -1,14 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../models/university.dart';
+import '../../models/scholarship.dart';
 import '../../providers/tools_provider.dart';
-import '../../providers/university_provider.dart';
-import '../../services/local/database_helper.dart';
-import '../widgets/figma_primitives.dart';
 
 class InfoScreen extends ConsumerStatefulWidget {
   const InfoScreen({super.key});
@@ -18,9 +14,13 @@ class InfoScreen extends ConsumerStatefulWidget {
 }
 
 class _InfoScreenState extends ConsumerState<InfoScreen> {
-  final _countryController = TextEditingController(text: 'United Kingdom');
-  String _searchCountry = '';
-  String? _offlineNoticeShownForQuery;
+  final _searchController = TextEditingController(text: 'scholarship');
+  String _country = 'Any';
+  String _level = 'Any';
+  String _deadline = 'Any';
+  List<Scholarship> _apiResults = const [];
+  String? _error;
+  bool _isLoading = false;
   StreamSubscription<AccelerometerEvent>? _accelerometerSub;
   DateTime _lastShakeAt = DateTime.fromMillisecondsSinceEpoch(0);
 
@@ -32,15 +32,7 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
       if (movement > 30 &&
           DateTime.now().difference(_lastShakeAt).inSeconds > 2) {
         _lastShakeAt = DateTime.now();
-        if (_searchCountry.isNotEmpty) {
-          ref.invalidate(universitySearchProvider(_searchCountry));
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('Shake detected. Refreshing universities...')),
-            );
-          }
-        }
+        _searchScholarships();
       }
     });
   }
@@ -48,40 +40,30 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
   @override
   void dispose() {
     _accelerometerSub?.cancel();
-    _countryController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _bookmarkUniversity(University university) async {
-    final status =
-        await DatabaseHelper.instance.insertBookmarkedUniversity(university);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text(status == BookmarkInsertStatus.duplicate
-              ? 'Already bookmarked'
-              : 'Bookmarked!')),
-    );
-  }
-
-  Future<void> _openWebsite(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open website')));
+  Future<void> _searchScholarships() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final data = await ref.read(scholarshipServiceProvider).search(
+            query: _searchController.text.trim(),
+            country: _country,
+            level: _level,
+            deadline: _deadline,
+          );
+      if (!mounted) return;
+      setState(() => _apiResults = data);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  void _search() {
-    final value = _countryController.text.trim();
-    if (value.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please input a country')));
-      return;
-    }
-    setState(() => _searchCountry = value);
   }
 
   Future<void> _showCurrencyConverter() async {
@@ -93,70 +75,67 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
 
     await showDialog<void>(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> convert() async {
-              try {
-                final amount =
-                    double.tryParse(amountController.text.trim()) ?? 0;
-                final rates =
-                    await ref.read(studyToolsServiceProvider).fetchUsdRates();
-                final usd = amount / (rates[from] ?? 1);
-                result = usd * (rates[to] ?? 1);
-                error = null;
-              } catch (_) {
-                error = 'Could not load currency API.';
-              }
-              setDialogState(() {});
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          Future<void> convert() async {
+            try {
+              final amount = double.tryParse(amountController.text.trim()) ?? 0;
+              final rates =
+                  await ref.read(studyToolsServiceProvider).fetchUsdRates();
+              final usd = amount / (rates[from] ?? 1);
+              result = usd * (rates[to] ?? 1);
+              error = null;
+            } catch (_) {
+              error = 'Currency rates are unavailable. Please try again.';
             }
+            setDialogState(() {});
+          }
 
-            return AlertDialog(
-              title: const Text('Currency Converter'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
+          return AlertDialog(
+            title: const Text('Currency Converter'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Amount'),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                          child: _CurrencyDropdown(
-                              value: from,
-                              onChanged: (v) =>
-                                  setDialogState(() => from = v))),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.arrow_forward),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          child: _CurrencyDropdown(
-                              value: to,
-                              onChanged: (v) => setDialogState(() => to = v))),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (result != null)
-                    Text('${result!.toStringAsFixed(2)} $to',
-                        style: const TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w800)),
-                  if (error != null)
-                    Text(error!, style: const TextStyle(color: Colors.red)),
-                ],
-              ),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close')),
-                FilledButton(onPressed: convert, child: const Text('Convert')),
+                    decoration: const InputDecoration(labelText: 'Amount')),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                        child: _CurrencyDropdown(
+                            value: from,
+                            onChanged: (v) => setDialogState(() => from = v))),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: _CurrencyDropdown(
+                            value: to,
+                            onChanged: (v) => setDialogState(() => to = v))),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (result != null)
+                  Text('${result!.toStringAsFixed(2)} $to',
+                      style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF266291))),
+                if (error != null)
+                  Text(error!, style: const TextStyle(color: Colors.red)),
               ],
-            );
-          },
-        );
-      },
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Close')),
+              FilledButton(onPressed: convert, child: const Text('Convert')),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -166,142 +145,229 @@ class _InfoScreenState extends ConsumerState<InfoScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Timezone Converter'),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 26),
+        titlePadding: const EdgeInsets.fromLTRB(26, 24, 20, 18),
+        contentPadding: const EdgeInsets.fromLTRB(26, 0, 26, 20),
+        title: Row(
+          children: [
+            const Icon(Icons.schedule, color: Color(0xFF266291)),
+            const SizedBox(width: 12),
+            const Expanded(
+                child: Text('Timezone Converter',
+                    style: TextStyle(fontWeight: FontWeight.w900))),
+            IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close)),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final entry in zones.entries)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.schedule, color: Color(0xFF3D82E6)),
-                title: Text(entry.key),
-                subtitle:
-                    Text(TimeOfDay.fromDateTime(entry.value).format(context)),
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFEFF4FF),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFC1C7D0))),
+                child: Row(
+                  children: [
+                    Expanded(
+                        child: Text(entry.key,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w800))),
+                    Text(TimeOfDay.fromDateTime(entry.value).format(context),
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF266291))),
+                  ],
+                ),
               ),
           ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Close')),
-        ],
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final searchResult = _searchCountry.trim().isEmpty
-        ? null
-        : ref.watch(universitySearchProvider(_searchCountry.trim()));
-
-    return FigmaGradientScaffold(
-      showTopCircle: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        children: [
-          const AbroadPageHeader(
-              title: 'Explore Abroad',
-              subtitle: 'Find universities, maps, currency, and timezone'),
-          const SizedBox(height: 14),
-          _SearchBar(controller: _countryController, onSearch: _search),
-          const SizedBox(height: 12),
-          Row(
+  Future<void> _showFilters() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _ToolCard(
-                  icon: Icons.currency_exchange,
-                  title: 'Currency',
-                  subtitle: 'IDR, USD, GBP, JPY',
-                  onTap: _showCurrencyConverter,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ToolCard(
-                  icon: Icons.schedule,
-                  title: 'Timezone',
-                  subtitle: 'WIB, WITA, WIT, London',
-                  onTap: _showTimezoneConverter,
+              const Text('Filter scholarships',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 16),
+              _FilterDropdown(
+                  label: 'Country',
+                  value: _country,
+                  values: const [
+                    'Any',
+                    'UK',
+                    'Global',
+                    'Australia',
+                    'New Zealand'
+                  ],
+                  onChanged: (v) => setSheetState(() => _country = v)),
+              const SizedBox(height: 12),
+              _FilterDropdown(
+                  label: 'Level',
+                  value: _level,
+                  values: const [
+                    'Any',
+                    'Undergraduate',
+                    'Master',
+                    'Postgraduate',
+                    'PhD'
+                  ],
+                  onChanged: (v) => setSheetState(() => _level = v)),
+              const SizedBox(height: 12),
+              _FilterDropdown(
+                  label: 'Deadline',
+                  value: _deadline,
+                  values: const ['Any', 'Open only'],
+                  onChanged: (v) => setSheetState(() => _deadline = v)),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _searchScholarships();
+                  },
+                  style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF266291),
+                      foregroundColor: Colors.white),
+                  child: const Text('Apply Filters'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          const FigmaSectionCard(
-            title: 'Shake to Refresh',
-            subtitle: 'Accelerometer gesture refreshes the university list.',
-            trailing: Icon(Icons.vibration, color: Color(0xFF3D82E6)),
-          ),
-          const SizedBox(height: 8),
-          if (searchResult == null)
-            const _EmptyExploreState()
-          else
-            searchResult.when(
-              data: (universities) => _UniversityResults(
-                country: _searchCountry,
-                universities: universities,
-                onBookmark: _bookmarkUniversity,
-                onOpenWebsite: _openWebsite,
-                onOpenMap: () => context.push('/map', extra: universities),
-                onOfflineNotice: () {
-                  final usedOffline =
-                      ref.read(universityServiceProvider).lastSearchUsedOffline;
-                  if (usedOffline &&
-                      _offlineNoticeShownForQuery != _searchCountry) {
-                    _offlineNoticeShownForQuery = _searchCountry;
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('Showing offline results')));
-                    });
-                  }
-                },
-              ),
-              loading: () => const Padding(
-                padding: EdgeInsets.only(top: 36),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.only(top: 26),
-                child: Text('Error: $error'),
-              ),
-            ),
-        ],
+        ),
       ),
     );
+    if (mounted) setState(() {});
   }
-}
 
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.controller, required this.onSearch});
-  final TextEditingController controller;
-  final VoidCallback onSearch;
+  List<Scholarship> get _visibleScholarships =>
+      _apiResults.isNotEmpty ? _apiResults : _popularScholarships;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.76),
-          borderRadius: BorderRadius.circular(18)),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: 'Search country',
-                prefixIcon: Icon(Icons.search),
-                border: InputBorder.none,
-              ),
-              onSubmitted: (_) => onSearch(),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FF),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 18, 24, 32),
+          children: [
+            Row(
+              children: [
+                IconButton(
+                    onPressed: () {},
+                    icon: const Icon(Icons.menu, color: Color(0xFF1EA7F2))),
+                const Expanded(
+                    child: Text('abroad',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF1EA7F2)))),
+                const CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Color(0xFFD9ECFF),
+                    child:
+                        Icon(Icons.person, size: 18, color: Color(0xFF266291))),
+              ],
             ),
-          ),
-          IconButton.filled(
-              onPressed: onSearch,
-              icon: const Icon(Icons.arrow_forward_rounded)),
-        ],
+            const SizedBox(height: 36),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search scholarships or keywords',
+                      prefixIcon: const Icon(Icons.search),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFC1C7D0))),
+                    ),
+                    onSubmitted: (_) => _searchScholarships(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 56,
+                  width: 56,
+                  child: FilledButton(
+                    onPressed: _showFilters,
+                    style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF266291),
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12))),
+                    child: const Icon(Icons.tune),
+                  ),
+                ),
+              ],
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!,
+                  style: const TextStyle(color: Colors.red, fontSize: 12)),
+            ],
+            const SizedBox(height: 34),
+            const Text('Quick Tools',
+                style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF0D1C2E))),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                    child: _ToolCard(
+                        icon: Icons.currency_exchange,
+                        title: 'Currency\nConverter',
+                        subtitle: 'Real-time rates',
+                        onTap: _showCurrencyConverter)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: _ToolCard(
+                        icon: Icons.schedule,
+                        title: 'Timezone\nConverter',
+                        subtitle: 'Global clock',
+                        onTap: _showTimezoneConverter)),
+              ],
+            ),
+            const SizedBox(height: 36),
+            Row(
+              children: [
+                const Expanded(
+                    child: Text('Popular Scholarships',
+                        style: TextStyle(
+                            fontSize: 25, fontWeight: FontWeight.w900))),
+                TextButton(
+                    onPressed: _searchScholarships,
+                    child: Text(_isLoading ? 'Loading...' : 'View All')),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final item in _visibleScholarships)
+              _ScholarshipCard(item: item),
+          ],
+        ),
       ),
     );
   }
@@ -322,25 +388,136 @@ class _ToolCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        height: 158,
+        padding: const EdgeInsets.all(26),
         decoration: BoxDecoration(
-          color: const Color(0xFFD9ECFF),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFB8DCF7)),
-        ),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0F000000), blurRadius: 12)
+            ]),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: const Color(0xFF3D82E6)),
-            const SizedBox(height: 10),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 3),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                  color: const Color(0xFFE6EEFF),
+                  borderRadius: BorderRadius.circular(10)),
+              child: Icon(icon, color: const Color(0xFF266291)),
+            ),
+            const Spacer(),
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 16, height: 1.15, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
             Text(subtitle,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF567184))),
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF717880),
+                    fontWeight: FontWeight.w600)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ScholarshipCard extends StatelessWidget {
+  const _ScholarshipCard({required this.item});
+  final Scholarship item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x0F000000), blurRadius: 14, offset: Offset(0, 8))
+          ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(10)),
+                child: Image.asset(
+                    item.name.toLowerCase().contains('chevening')
+                        ? 'assets/images/chevening.png'
+                        : 'assets/images/article.png',
+                    height: 160,
+                    width: double.infinity,
+                    fit: BoxFit.cover),
+              ),
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Chip(
+                    label: Text(item.country.toUpperCase()),
+                    avatar: const Icon(Icons.star_border, size: 16),
+                    backgroundColor: Colors.white),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.name,
+                    style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0D1C2E))),
+                const SizedBox(height: 8),
+                Text(item.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.35,
+                        color: Color(0xFF717880),
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    const Icon(Icons.event, color: Colors.red, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                        child: Text('Deadline: ${item.deadlineLabel}',
+                            style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.red,
+                                fontWeight: FontWeight.w700))),
+                    FilledButton(
+                      onPressed: () async {
+                        final uri = Uri.tryParse(item.url);
+                        if (uri != null) {
+                          await launchUrl(uri,
+                              mode: LaunchMode.externalApplication);
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF87BDF1),
+                          foregroundColor: const Color(0xFF004C79),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          minimumSize: const Size(0, 38)),
+                      child: const Text('Apply'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -366,149 +543,64 @@ class _CurrencyDropdown extends StatelessWidget {
   }
 }
 
-class _EmptyExploreState extends StatelessWidget {
-  const _EmptyExploreState();
+class _FilterDropdown extends StatelessWidget {
+  const _FilterDropdown(
+      {required this.label,
+      required this.value,
+      required this.values,
+      required this.onChanged});
+  final String label;
+  final String value;
+  final List<String> values;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(20)),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('University Finder',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          SizedBox(height: 8),
-          Text(
-              'Search by country to load universities from the Universities API, bookmark favorites, and open them on the map.'),
-        ],
-      ),
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: InputDecoration(labelText: label),
+      items: values
+          .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+          .toList(),
+      onChanged: (value) {
+        if (value != null) onChanged(value);
+      },
     );
   }
 }
 
-class _UniversityResults extends StatelessWidget {
-  const _UniversityResults({
-    required this.country,
-    required this.universities,
-    required this.onBookmark,
-    required this.onOpenWebsite,
-    required this.onOpenMap,
-    required this.onOfflineNotice,
-  });
-
-  final String country;
-  final List<University> universities;
-  final ValueChanged<University> onBookmark;
-  final ValueChanged<String> onOpenWebsite;
-  final VoidCallback onOpenMap;
-  final VoidCallback onOfflineNotice;
-
-  @override
-  Widget build(BuildContext context) {
-    onOfflineNotice();
-
-    if (universities.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 28),
-        child: Center(child: Text('No universities found.')),
-      );
-    }
-
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-                child: Text('$country Universities',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w800))),
-            FilledButton.icon(
-                onPressed: onOpenMap,
-                icon: const Icon(Icons.map_outlined),
-                label: const Text('Map')),
-          ],
-        ),
-        const SizedBox(height: 10),
-        for (final university in universities.take(12))
-          _UniversityCard(
-              university: university,
-              onBookmark: onBookmark,
-              onOpenWebsite: onOpenWebsite),
-      ],
-    );
-  }
-}
-
-class _UniversityCard extends StatelessWidget {
-  const _UniversityCard(
-      {required this.university,
-      required this.onBookmark,
-      required this.onOpenWebsite});
-  final University university;
-  final ValueChanged<University> onBookmark;
-  final ValueChanged<String> onOpenWebsite;
-
-  @override
-  Widget build(BuildContext context) {
-    final firstWebsite =
-        university.webPages.isNotEmpty ? university.webPages.first : '';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEAF6FF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFB8DCF7)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const CircleAvatar(
-            radius: 20,
-            backgroundColor: Colors.white,
-            child:
-                Icon(Icons.account_balance, size: 20, color: Color(0xFF3D82E6)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(university.name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, fontSize: 14)),
-                const SizedBox(height: 4),
-                Text(university.country,
-                    style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF567184))),
-                if (firstWebsite.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  InkWell(
-                    onTap: () => onOpenWebsite(firstWebsite),
-                    child: Text(
-                      firstWebsite,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF3D82E6),
-                          decoration: TextDecoration.underline),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          IconButton(
-              onPressed: () => onBookmark(university),
-              icon: const Icon(Icons.bookmark_border_rounded)),
-        ],
-      ),
-    );
-  }
-}
+const _popularScholarships = [
+  Scholarship(
+    name: 'Chevening Scholarship 2024',
+    provider: 'Chevening Awards',
+    country: 'UK',
+    level: 'Master',
+    status: 'open',
+    deadlineLabel: 'Nov 07',
+    summary:
+        'Full financial support for any eligible Master degree at any UK university.',
+    url: 'https://www.chevening.org/scholarships/',
+  ),
+  Scholarship(
+    name: 'Fulbright Foreign Student',
+    provider: 'Fulbright',
+    country: 'Global',
+    level: 'Graduate',
+    status: 'open',
+    deadlineLabel: 'Oct 15',
+    summary:
+        'Graduate study, research, or teaching assistantships in the United States.',
+    url: 'https://foreign.fulbrightonline.org/',
+  ),
+  Scholarship(
+    name: 'Erasmus+ Master Loans',
+    provider: 'Erasmus+',
+    country: 'Erasmus+',
+    level: 'Master',
+    status: 'open',
+    deadlineLabel: 'Ongoing',
+    summary:
+        'EU-guaranteed loans with favorable pay-back terms for studies in Europe.',
+    url: 'https://erasmus-plus.ec.europa.eu/',
+  ),
+];

@@ -6,23 +6,23 @@ class NotificationScreen extends StatelessWidget {
   static const _items = [
     _NotificationData(
       icon: Icons.star_rounded,
-      title: 'Study at Stanford: Fully Funded Opportunity!',
+      title: 'Scholarship deadline in 5 days',
       subtitle:
-          'Study at a World-Class University with this Summer Fellowship Program!',
+          'Review your saved scholarships and prepare essays, transcripts, and English score documents.',
       image: Icons.account_balance,
     ),
     _NotificationData(
       icon: Icons.public,
-      title: 'Achieve Your Dreams with the Chevening Scholarship!',
+      title: 'Daily IELTS practice reminder',
       subtitle:
-          'Join an exclusive global network of leaders by studying a fully funded Master degree in the UK.',
+          'Complete one grammar sprint today to protect your learning streak and earn XP.',
       image: Icons.account_balance_outlined,
     ),
     _NotificationData(
       icon: Icons.science,
-      title: 'Unlock Innovation with an Internship at CERN!',
+      title: 'Scholarship Finder update',
       subtitle:
-          'Step into the world of STEM with CERN prestigious Internship Program in Geneva, Switzerland.',
+          'You can now filter scholarships by country, level, and open-deadline status.',
       image: Icons.science_outlined,
     ),
   ];

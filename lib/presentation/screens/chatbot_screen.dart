@@ -46,6 +46,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || _isLoading) return;
+    final previousMessages = _messages;
     _controller.clear();
     setState(() {
       _isLoading = true;
@@ -57,7 +58,12 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
     await DatabaseHelper.instance
         .insertChatMessage(message: text, role: 'user');
 
-    final answer = await ref.read(aiAdvisorServiceProvider).ask(text);
+    final answer = await ref.read(aiAdvisorServiceProvider).ask(
+          text,
+          history: previousMessages
+              .map((item) => Map<String, String>.from(item))
+              .toList(),
+        );
     await DatabaseHelper.instance
         .insertChatMessage(message: answer, role: 'ai');
     if (!mounted) return;

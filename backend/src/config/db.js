@@ -30,10 +30,13 @@ db.serialize(() => {
       id_user INTEGER,
       kritik TEXT NOT NULL,
       saran TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'submitted',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (id_user) REFERENCES users(id_user)
     )
   `);
+
+  db.run("ALTER TABLE feedback_tpm ADD COLUMN status TEXT NOT NULL DEFAULT 'submitted'", () => {});
 });
 
 module.exports = db;
